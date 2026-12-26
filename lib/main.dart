@@ -61,6 +61,7 @@ class _EditorHomeState extends State<EditorHome> {
   String audioName = 'No audio selected';
   String overlayText = '';
   double overlayFontSize = 28;
+  Color overlayTextColor = Colors.white;
   String? sourcePath;
   String videoName = 'Babu bidiyon da aka zaɓa';
   bool loading = false;
@@ -159,6 +160,85 @@ class _EditorHomeState extends State<EditorHome> {
     showMessage(overlayText.isEmpty
         ? 'An cire rubutun daga preview.'
         : 'An saka rubutu a preview.');
+  }
+
+  Future<void> styleTextOverlay() async {
+    if (overlayText.isEmpty) {
+      await editTextOverlay();
+      if (overlayText.isEmpty || !mounted) return;
+    }
+    const colors = <Color>[
+      Colors.white,
+      Color(0xFF60A5FA),
+      Color(0xFFFFD54F),
+      Color(0xFFFF6B6B),
+      Color(0xFF86EFAC),
+    ];
+    final result = await showModalBottomSheet<Map<String, Object>>(
+      context: context,
+      backgroundColor: panel,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Text style', style: TextStyle(
+                color: white, fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 16),
+              Text('Font size: ${overlayFontSize.round()}',
+                style: const TextStyle(color: white, fontWeight: FontWeight.w700)),
+              Slider(
+                value: overlayFontSize.clamp(14, 48),
+                min: 14,
+                max: 48,
+                onChanged: (value) => setSheetState(() => overlayFontSize = value),
+              ),
+              const SizedBox(height: 8),
+              const Text('Text color',
+                style: TextStyle(color: white, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                children: colors.map((color) => GestureDetector(
+                  onTap: () => setSheetState(() => overlayTextColor = color),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: overlayTextColor == color ? blueLight : muted,
+                        width: overlayTextColor == color ? 3 : 1),
+                      ),
+                    ),
+                  ),
+                )).toList(),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(sheetContext, <String, Object>{
+                    'size': overlayFontSize,
+                    'color': overlayTextColor.value,
+                  }),
+                  child: const Text('Apply style'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      overlayFontSize = (result['size'] as double).clamp(14, 48);
+      overlayTextColor = Color(result['color'] as int);
+    });
+    showMessage('An sabunta salon rubutun.');
   }
 
   Future<void> importVideo() async {
@@ -479,7 +559,7 @@ class _EditorHomeState extends State<EditorHome> {
                                       overlayText,
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: overlayTextColor,
                                         fontSize: overlayFontSize,
                                         fontWeight: FontWeight.w800,
                                         shadows: const [
@@ -735,6 +815,9 @@ class _EditorHomeState extends State<EditorHome> {
                       const SizedBox(width: 8),
                       action(Icons.text_fields_rounded, 'Text',
                           editTextOverlay),
+                      const SizedBox(width: 8),
+                      action(Icons.format_size_rounded, 'Style',
+                          styleTextOverlay),
                       const SizedBox(width: 8),
                       action(Icons.auto_awesome_rounded, 'Effects',
                           () => showMessage('Effects za su zo a mataki na gaba.')),
