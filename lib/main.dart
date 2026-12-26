@@ -59,6 +59,8 @@ class _EditorHomeState extends State<EditorHome> {
   final AudioPlayer audioPlayer = AudioPlayer();
   String? audioPath;
   String audioName = 'No audio selected';
+  String overlayText = '';
+  double overlayFontSize = 28;
   String? sourcePath;
   String videoName = 'Babu bidiyon da aka zaɓa';
   bool loading = false;
@@ -122,6 +124,41 @@ class _EditorHomeState extends State<EditorHome> {
       await audioPlayer.play();
     }
     if (mounted) setState(() {});
+  }
+
+  Future<void> editTextOverlay() async {
+    final textController = TextEditingController(text: overlayText);
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add text to video'),
+        content: TextField(
+          controller: textController,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Rubuta taken ko caption...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, textController.text),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    textController.dispose();
+    if (chosen == null || !mounted) return;
+    setState(() => overlayText = chosen.trim());
+    showMessage(overlayText.isEmpty
+        ? 'An cire rubutun daga preview.'
+        : 'An saka rubutu a preview.');
   }
 
   Future<void> importVideo() async {
@@ -424,6 +461,40 @@ class _EditorHomeState extends State<EditorHome> {
                           Center(child: AspectRatio(
                             aspectRatio: current.value.aspectRatio,
                             child: VideoPlayer(current))),
+                          if (overlayText.isNotEmpty)
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 22,
+                              child: IgnorePointer(
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black45,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      overlayText,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: overlayFontSize,
+                                        fontWeight: FontWeight.w800,
+                                        shadows: const [
+                                          Shadow(
+                                            color: Colors.black,
+                                            blurRadius: 5,
+                                            offset: Offset(1, 2),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           Positioned(top: 10, left: 10,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -609,8 +680,17 @@ class _EditorHomeState extends State<EditorHome> {
                             )),
                           ]),
                           const SizedBox(height: 6),
-                          _trackRow(Icons.text_fields_rounded, 'Text track',
-                              'Add titles in a future update', muted, panel2),
+                          InkWell(
+                            onTap: editTextOverlay,
+                            borderRadius: BorderRadius.circular(7),
+                            child: _trackRow(
+                              Icons.text_fields_rounded,
+                              'Text track',
+                              overlayText.isEmpty ? 'Tap to add title or caption' : overlayText,
+                              muted,
+                              panel2,
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           Row(children: [
                             Expanded(child: OutlinedButton(
@@ -654,7 +734,7 @@ class _EditorHomeState extends State<EditorHome> {
                       action(Icons.music_note_rounded, 'Audio', importAudio),
                       const SizedBox(width: 8),
                       action(Icons.text_fields_rounded, 'Text',
-                          () => showMessage('Text layers za su zo a mataki na gaba.')),
+                          editTextOverlay),
                       const SizedBox(width: 8),
                       action(Icons.auto_awesome_rounded, 'Effects',
                           () => showMessage('Effects za su zo a mataki na gaba.')),
