@@ -1,27 +1,44 @@
 from pathlib import Path
+import re
 
-# This script runs in GitHub Actions after Flutter generates the Android folder.
-gradle = Path("android/app/build.gradle.kts")
-text = gradle.read_text()
+# This script runs after Flutter creates the Android project and after pub get.
+def force_compile_sdk(file: Path) -> bool:
+    source = file.read_text()
+    updated = re.sub(
+        r"(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|\d+)(\s*)$",
+        r"\g<1>36\g<2>",
+        source,
+    )
+    if updated != source:
+        file.write_text(updated)
+        print(f"Set compileSdk 36 in {file}")
+        return True
+    return False
 
-# AndroidX lifecycle used by file_picker now requires compileSdk 36 or newer.
-text = text.replace(
-    "compileSdk = flutter.compileSdkVersion",
-    "compileSdk = 36",
-)
-text = text.replace(
-    "compileSdkVersion = flutter.compileSdkVersion",
-    "compileSdkVersion = 36",
-)
+# Set the application module's compile SDK.
+app_gradle = Path("android/app/build.gradle.kts")
+force_compile_sdk(app_gradle)
+app_text = app_gradle.read_text()
 
 dependency = '    implementation("androidx.media3:media3-transformer:1.5.1")\n'
-if "media3-transformer" not in text:
+if "media3-transformer" not in app_text:
     marker = "dependencies {"
-    if marker in text:
-        text = text.replace(marker, marker + "\n" + dependency, 1)
+    if marker in app_text:
+        app_text = app_text.replace(marker, marker + "\n" + dependency, 1)
     else:
-        text = text.rstrip() + "\n\ndependencies {\n" + dependency + "}\n"
-gradle.write_text(text)
+        app_text = app_text.rstrip() + "\n\ndependencies {\n" + dependency + "}\n"
+    app_gradle.write_text(app_text)
+
+# Some Flutter plugins declare their own compileSdk. Upgrade cached Android
+# plugin modules too, otherwise their AAR metadata checks can still use API 34.
+pub_cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+if pub_cache.exists():
+    for package in ("file_picker-*", "flutter_plugin_android_lifecycle-*"):
+        for package_dir in pub_cache.glob(package):
+            android_dir = package_dir / "android"
+            if android_dir.exists():
+                for gradle_file in list(android_dir.glob("build.gradle")) + list(android_dir.glob("build.gradle.kts")):
+                    force_compile_sdk(gradle_file)
 
 main_activity = Path("android/app/src/main/kotlin/com/example/yahaya_video_editor/MainActivity.kt")
 main_activity.parent.mkdir(parents=True, exist_ok=True)
@@ -105,4 +122,4 @@ class MainActivity : FlutterActivity() {
     }
 }
 """)
-print("Prepared Android Media3 bridge and set compileSdk to 36.")
+print("Prepared Android Media3 bridge and enforced compileSdk 36 for app and affected plugins.")
