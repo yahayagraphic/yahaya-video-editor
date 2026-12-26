@@ -39,6 +39,13 @@ class YahayaVideoEditorApp extends StatelessWidget {
       );
 }
 
+class TimelineClip {
+  final Duration start;
+  final Duration end;
+  const TimelineClip(this.start, this.end);
+  Duration get length => end - start;
+}
+
 class EditorHome extends StatefulWidget {
   const EditorHome({super.key});
 
@@ -55,6 +62,8 @@ class _EditorHomeState extends State<EditorHome> {
   Duration trimStart = Duration.zero;
   Duration? trimEnd;
   double playbackSpeed = 1;
+  final List<TimelineClip> clips = [];
+  int selectedClip = 0;
 
   Duration get effectiveEnd =>
       trimEnd ?? controller?.value.duration ?? Duration.zero;
@@ -101,6 +110,8 @@ class _EditorHomeState extends State<EditorHome> {
         videoName = result.files.single.name;
         trimStart = Duration.zero;
         trimEnd = controller!.value.duration;
+        clips..clear()..add(TimelineClip(Duration.zero, controller!.value.duration));
+        selectedClip = 0;
         playbackSpeed = 1;
         loading = false;
       });
@@ -110,6 +121,54 @@ class _EditorHomeState extends State<EditorHome> {
       setState(() => loading = false);
       showMessage('An kasa buɗe bidiyon. Gwada wani bidiyo.');
     }
+  }
+
+  void selectClip(int index) {
+    if (index < 0 || index >= clips.length) return;
+    setState(() => selectedClip = index);
+    controller?.seekTo(clips[index].start);
+  }
+
+  void splitClip() {
+    final current = controller;
+    if (current == null || clips.isEmpty) return;
+    final clip = clips[selectedClip];
+    final point = current.value.position;
+    if (point <= clip.start + const Duration(milliseconds: 150) ||
+        point >= clip.end - const Duration(milliseconds: 150)) {
+      showMessage('Ka sa playhead a cikin clip kafin ka yi Split.');
+      return;
+    }
+    setState(() {
+      clips.removeAt(selectedClip);
+      clips.insert(selectedClip, TimelineClip(point, clip.end));
+      clips.insert(selectedClip, TimelineClip(clip.start, point));
+      selectedClip++;
+    });
+    showMessage('An raba clip gida biyu.');
+  }
+
+  void deleteClip() {
+    if (clips.length <= 1) {
+      showMessage('Ba za a iya share clip na ƙarshe ba.');
+      return;
+    }
+    setState(() {
+      clips.removeAt(selectedClip);
+      selectedClip = selectedClip.clamp(0, clips.length - 1);
+    });
+    controller?.seekTo(clips[selectedClip].start);
+    showMessage('An cire clip daga timeline.');
+  }
+
+  void moveClip(int direction) {
+    final target = selectedClip + direction;
+    if (target < 0 || target >= clips.length) return;
+    setState(() {
+      final item = clips.removeAt(selectedClip);
+      clips.insert(target, item);
+      selectedClip = target;
+    });
   }
 
   void showMessage(String message) {
@@ -420,25 +479,63 @@ class _EditorHomeState extends State<EditorHome> {
                                     fontSize: 8)))))),
                           const SizedBox(height: 5),
                           Row(children: [
-                            Container(width: 48, height: 43,
-                              alignment: Alignment.centerLeft,
-                              child: const Icon(Icons.movie_outlined,
+                            const SizedBox(width: 48,
+                              child: Icon(Icons.movie_outlined,
                                   color: blueLight, size: 18)),
-                            Expanded(child: Container(
-                              height: 43,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1D4ED8),
-                                borderRadius: BorderRadius.circular(7),
-                                border: Border.all(color: blueLight)),
-                              clipBehavior: Clip.antiAlias,
-                              child: Row(children: List.generate(8, (i) =>
-                                Expanded(child: Container(
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal: 1),
-                                  color: i.isEven
-                                    ? const Color(0xFF3B82F6)
-                                    : const Color(0xFF1E40AF))))))),
+                            Expanded(child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(children: List.generate(clips.length,
+                                (i) => GestureDetector(
+                                  onTap: () => selectClip(i),
+                                  child: Container(
+                                    width: 94, height: 48,
+                                    margin: const EdgeInsets.only(right: 5),
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: i == selectedClip
+                                        ? const Color(0xFF1D4ED8)
+                                        : const Color(0xFF253650),
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(
+                                        color: i == selectedClip
+                                          ? blueLight
+                                          : const Color(0xFF526784),
+                                        width: i == selectedClip ? 2 : 1)),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text('CLIP ${i + 1}',
+                                          style: const TextStyle(color: white,
+                                            fontSize: 9, fontWeight: FontWeight.w900)),
+                                        Text(timeLabel(clips[i].length),
+                                          style: const TextStyle(color: white,
+                                            fontSize: 8)),
+                                      ],
+                                    ),
+                                  ),
+                                )),
+                              ),
+                            )),
                           ]),
+                          const SizedBox(height: 9),
+                          Wrap(spacing: 7, runSpacing: 7, children: [
+                            OutlinedButton.icon(onPressed: splitClip,
+                              icon: const Icon(Icons.content_cut, size: 15),
+                              label: const Text('Split')),
+                            OutlinedButton.icon(onPressed: deleteClip,
+                              icon: const Icon(Icons.delete_outline, size: 15),
+                              label: const Text('Delete')),
+                            OutlinedButton.icon(onPressed: () => moveClip(-1),
+                              icon: const Icon(Icons.arrow_back, size: 15),
+                              label: const Text('Move left')),
+                            OutlinedButton.icon(onPressed: () => moveClip(1),
+                              icon: const Icon(Icons.arrow_forward, size: 15),
+                              label: const Text('Move right')),
+                          ]),
+                          Text('Selected: Clip ${selectedClip + 1} of ${clips.length}',
+                            style: const TextStyle(color: blueLight,
+                              fontSize: 10, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 7),
                           _trackRow(Icons.music_note_rounded, 'Audio track',
                               'Add audio in a future update', muted, panel2),
@@ -512,6 +609,8 @@ class _EditorHomeState extends State<EditorHome> {
                   setState(() {
                     trimStart = Duration.zero;
                     trimEnd = current.value.duration;
+                    clips..clear()..add(TimelineClip(Duration.zero, current.value.duration));
+                    selectedClip = 0;
                     playbackSpeed = 1;
                   });
                   await current.seekTo(Duration.zero);
