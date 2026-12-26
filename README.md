@@ -31,6 +31,13 @@ Build an original video editor for Android first, with a path toward iOS and web
 - Keep basic editing on-device where possible
 - Be transparent about any future costs for hosting, storage, AI services, and app-store publishing
 
-## Status
+## Current implementation
 
-Project repository initialized. The first milestone is a working Android MVP, not a full professional editor in one step.
+- Flutter Android app scaffold with video import and preview.
+- Basic playback timeline, trim start/end markers, and preview speed control.
+- Android Media3 Transformer bridge added for MP4 trimming export.
+- GitHub Actions workflow prepares the Android native bridge and builds a release APK artifact.
+
+## Verification status
+
+The export implementation is committed, but a successful Android build and on-device export test are still required before calling this feature verified. The first milestone is a working Android MVP, not a full professional editor in one step.
