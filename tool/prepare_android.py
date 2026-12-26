@@ -29,16 +29,24 @@ if "media3-transformer" not in app_text:
         app_text = app_text.rstrip() + "\n\ndependencies {\n" + dependency + "}\n"
     app_gradle.write_text(app_text)
 
-# Some Flutter plugins declare their own compileSdk. Upgrade cached Android
-# plugin modules too, otherwise their AAR metadata checks can still use API 34.
-pub_cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-if pub_cache.exists():
-    for package in ("file_picker-*", "flutter_plugin_android_lifecycle-*"):
-        for package_dir in pub_cache.glob(package):
-            android_dir = package_dir / "android"
-            if android_dir.exists():
-                for gradle_file in list(android_dir.glob("build.gradle")) + list(android_dir.glob("build.gradle.kts")):
-                    force_compile_sdk(gradle_file)
+# Flutter plugins are separate Gradle modules. Force their Android library
+# compileSdk to 36 at the root project level (app-only compileSdk is not enough).
+root_gradle = Path("android/build.gradle.kts")
+root_text = root_gradle.read_text()
+plugin_sdk_block = """subprojects {
+    afterEvaluate {
+        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)
+            ?.compileSdkVersion(36)
+    }
+}
+"""
+if "compileSdkVersion(36)" not in root_text:
+    marker = 'subprojects {\n    project.evaluationDependsOn(":app")\n}'
+    if marker in root_text:
+        root_text = root_text.replace(marker, plugin_sdk_block + "\n" + marker, 1)
+    else:
+        root_text = root_text.rstrip() + "\n\n" + plugin_sdk_block
+    root_gradle.write_text(root_text)
 
 main_activity = Path("android/app/src/main/kotlin/com/example/yahaya_video_editor/MainActivity.kt")
 main_activity.parent.mkdir(parents=True, exist_ok=True)
