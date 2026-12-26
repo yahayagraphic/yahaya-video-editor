@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 void main() => runApp(const YahayaVideoEditorApp());
@@ -10,6 +12,7 @@ const navy = Color(0xFF101B36);
 const orange = Color(0xFFFF8A00);
 const page = Color(0xFF080D18);
 const panel = Color(0xFF151E31);
+const exportChannel = MethodChannel('yahaya.video/export');
 
 class YahayaVideoEditorApp extends StatelessWidget {
   const YahayaVideoEditorApp({super.key});
@@ -45,8 +48,10 @@ class EditorHome extends StatefulWidget {
 
 class _EditorHomeState extends State<EditorHome> {
   VideoPlayerController? controller;
+  String? sourcePath;
   String videoName = 'Babu bidiyon da aka zaɓa';
   bool loading = false;
+  bool exporting = false;
   Duration trimStart = Duration.zero;
   Duration? trimEnd;
   double playbackSpeed = 1;
@@ -79,7 +84,8 @@ class _EditorHomeState extends State<EditorHome> {
     );
     if (result == null || result.files.single.path == null) return;
 
-    final next = VideoPlayerController.file(File(result.files.single.path!));
+    final nextPath = result.files.single.path!;
+    final next = VideoPlayerController.file(File(nextPath));
     setState(() => loading = true);
     try {
       await next.initialize();
@@ -91,6 +97,7 @@ class _EditorHomeState extends State<EditorHome> {
       controller = next;
       controller!.addListener(onVideoTick);
       setState(() {
+        sourcePath = nextPath;
         videoName = result.files.single.name;
         trimStart = Duration.zero;
         trimEnd = controller!.value.duration;
@@ -101,13 +108,12 @@ class _EditorHomeState extends State<EditorHome> {
       await next.dispose();
       if (!mounted) return;
       setState(() => loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('An kasa buɗe bidiyon. Gwada wani bidiyo.')),
-      );
+      showMessage('An kasa buɗe bidiyon. Gwada wani bidiyo.');
     }
   }
 
   void showMessage(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -116,23 +122,21 @@ class _EditorHomeState extends State<EditorHome> {
   void markStart() {
     final current = controller;
     if (current == null) return;
-    final position = current.value.position;
-    if (position >= effectiveEnd) {
+    if (current.value.position >= effectiveEnd) {
       showMessage('Farkon yanke dole ya kasance kafin ƙarshen bidiyo.');
       return;
     }
-    setState(() => trimStart = position);
+    setState(() => trimStart = current.value.position);
   }
 
   Future<void> markEnd() async {
     final current = controller;
     if (current == null) return;
-    final position = current.value.position;
-    if (position <= trimStart) {
+    if (current.value.position <= trimStart) {
       showMessage('Ƙarshen yanke dole ya kasance bayan farkon bidiyo.');
       return;
     }
-    setState(() => trimEnd = position);
+    setState(() => trimEnd = current.value.position);
     await current.pause();
   }
 
@@ -153,6 +157,40 @@ class _EditorHomeState extends State<EditorHome> {
   Future<void> setSpeed(double speed) async {
     setState(() => playbackSpeed = speed);
     await controller?.setPlaybackSpeed(speed);
+  }
+
+  Future<void> exportVideo() async {
+    final path = sourcePath;
+    if (path == null || controller == null) return;
+    if (effectiveEnd <= trimStart) {
+      showMessage('Da fatan zaɓi yankin bidiyon da ya dace.');
+      return;
+    }
+
+    setState(() => exporting = true);
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final output = File(
+        '${directory.path}/Yahaya_Export_${DateTime.now().millisecondsSinceEpoch}.mp4',
+      );
+      final savedPath = await exportChannel.invokeMethod<String>(
+        'exportTrimmedVideo',
+        {
+          'inputPath': path,
+          'outputPath': output.path,
+          'startMs': trimStart.inMilliseconds,
+          'endMs': effectiveEnd.inMilliseconds,
+        },
+      );
+      if (!mounted) return;
+      showMessage('An fitar da bidiyo: $savedPath');
+    } on PlatformException catch (error) {
+      showMessage(error.message ?? 'An samu matsala wajen fitar da bidiyo.');
+    } catch (_) {
+      showMessage('Ba a iya fitar da bidiyon ba. A sake gwadawa.');
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
   }
 
   @override
@@ -224,16 +262,14 @@ class _EditorHomeState extends State<EditorHome> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.movie_creation_outlined,
-                          color: orange, size: 26),
-                      SizedBox(width: 9),
-                      Text('Sabon aikin bidiyo',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 17)),
-                    ],
-                  ),
+                  const Row(children: [
+                    Icon(Icons.movie_creation_outlined,
+                        color: orange, size: 26),
+                    SizedBox(width: 9),
+                    Text('Sabon aikin bidiyo',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 17)),
+                  ]),
                   const SizedBox(height: 10),
                   Text('Zaɓi bidiyo daga wayarka domin fara gyarawa.',
                       style:
@@ -342,25 +378,23 @@ class _EditorHomeState extends State<EditorHome> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: markStart,
-                            icon: const Icon(Icons.first_page),
-                            label: const Text('Saita Farko'),
-                          ),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: markStart,
+                          icon: const Icon(Icons.first_page),
+                          label: const Text('Saita Farko'),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: markEnd,
-                            icon: const Icon(Icons.last_page),
-                            label: const Text('Saita Ƙarshe'),
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: markEnd,
+                          icon: const Icon(Icons.last_page),
+                          label: const Text('Saita Ƙarshe'),
                         ),
-                      ],
-                    ),
+                      ),
+                    ]),
                     const SizedBox(height: 8),
                     Text(
                       'Zaɓaɓɓen yanki: ${timeLabel(trimStart)} – ${timeLabel(effectiveEnd)}',
@@ -370,41 +404,59 @@ class _EditorHomeState extends State<EditorHome> {
                           fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.speed, color: orange, size: 19),
-                        const SizedBox(width: 8),
-                        const Text('Saurin kallo'),
-                        const Spacer(),
-                        DropdownButton<double>(
-                          value: playbackSpeed,
-                          dropdownColor: navy,
-                          underline: const SizedBox.shrink(),
-                          items: const [0.5, 0.75, 1, 1.25, 1.5, 2]
-                              .map((speed) => DropdownMenuItem(
-                                    value: speed,
-                                    child: Text('${speed}x'),
-                                  ))
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) setSpeed(value);
-                          },
-                        ),
-                      ],
-                    ),
+                    Row(children: [
+                      const Icon(Icons.speed, color: orange, size: 19),
+                      const SizedBox(width: 8),
+                      const Text('Saurin kallo'),
+                      const Spacer(),
+                      DropdownButton<double>(
+                        value: playbackSpeed,
+                        dropdownColor: navy,
+                        underline: const SizedBox.shrink(),
+                        items: const [0.5, 0.75, 1, 1.25, 1.5, 2]
+                            .map((speed) => DropdownMenuItem(
+                                  value: speed,
+                                  child: Text('${speed}x'),
+                                ))
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) setSpeed(value);
+                        },
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
-                      child: TextButton.icon(
-                        onPressed: () async {
-                          setState(() {
-                            trimStart = Duration.zero;
-                            trimEnd = current.value.duration;
-                          });
-                          await current.seekTo(Duration.zero);
-                        },
-                        icon: const Icon(Icons.restart_alt),
-                        label: const Text('Sake saita yanke'),
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: orange,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: exporting ? null : exportVideo,
+                        icon: exporting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.black),
+                              )
+                            : const Icon(Icons.file_download_outlined),
+                        label: Text(exporting
+                            ? 'Ana fitar da bidiyo...'
+                            : 'Fitar da yankakken bidiyo'),
                       ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () async {
+                        setState(() {
+                          trimStart = Duration.zero;
+                          trimEnd = current.value.duration;
+                        });
+                        await current.seekTo(Duration.zero);
+                      },
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text('Sake saita yanke'),
                     ),
                   ],
                 ),
@@ -439,18 +491,16 @@ class _EditorHomeState extends State<EditorHome> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                   color: panel, borderRadius: BorderRadius.circular(16)),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline, color: orange),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'A wannan matakin za ka iya shigo da bidiyo, kallonsa, saita farkon da ƙarshen yankin da kake so, da canza saurin kallo. Fitar da sabon bidiyo yana cikin aikin gaba.',
-                      style: TextStyle(fontSize: 12, color: Colors.white70),
-                    ),
+              child: const Row(children: [
+                Icon(Icons.info_outline, color: orange),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Zaɓi bidiyo, saita farkon da ƙarshensa, sannan ka fitar da sabon MP4. Ana ƙara sauran kayan aikin gyara a matakai.',
+                    style: TextStyle(fontSize: 12, color: Colors.white70),
                   ),
-                ],
-              ),
+                ),
+              ]),
             ),
           ],
         ),
