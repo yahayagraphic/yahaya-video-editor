@@ -413,7 +413,7 @@ class _EditorHomeState extends State<EditorHome> {
                         value: playbackSpeed,
                         dropdownColor: navy,
                         underline: const SizedBox.shrink(),
-                        items: const [0.5, 0.75, 1, 1.25, 1.5, 2]
+                        items: const <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
                             .map((speed) => DropdownMenuItem(
                                   value: speed,
                                   child: Text('${speed}x'),
