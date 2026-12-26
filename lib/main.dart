@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -55,6 +56,9 @@ class EditorHome extends StatefulWidget {
 
 class _EditorHomeState extends State<EditorHome> {
   VideoPlayerController? controller;
+  final AudioPlayer audioPlayer = AudioPlayer();
+  String? audioPath;
+  String audioName = 'No audio selected';
   String? sourcePath;
   String videoName = 'Babu bidiyon da aka zaɓa';
   bool loading = false;
@@ -84,6 +88,40 @@ class _EditorHomeState extends State<EditorHome> {
       current.pause();
     }
     setState(() {});
+  }
+
+  Future<void> importAudio() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.audio,
+      allowMultiple: false,
+    );
+    if (result == null || result.files.single.path == null) return;
+    final path = result.files.single.path!;
+    try {
+      await audioPlayer.setFilePath(path);
+      if (!mounted) return;
+      setState(() {
+        audioPath = path;
+        audioName = result.files.single.name;
+      });
+      showMessage('An saka audio. Danna Play audio domin sauraro.');
+    } catch (_) {
+      showMessage('An kasa buɗe wannan audio. Gwada wani fayil.');
+    }
+  }
+
+  Future<void> toggleAudioPreview() async {
+    if (audioPath == null) {
+      await importAudio();
+      return;
+    }
+    if (audioPlayer.playing) {
+      await audioPlayer.pause();
+    } else {
+      await audioPlayer.seek(Duration.zero);
+      await audioPlayer.play();
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> importVideo() async {
@@ -256,6 +294,7 @@ class _EditorHomeState extends State<EditorHome> {
   void dispose() {
     controller?.removeListener(onVideoTick);
     controller?.dispose();
+    audioPlayer.dispose();
     super.dispose();
   }
 
@@ -537,8 +576,38 @@ class _EditorHomeState extends State<EditorHome> {
                             style: const TextStyle(color: blueLight,
                               fontSize: 10, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 7),
-                          _trackRow(Icons.music_note_rounded, 'Audio track',
-                              'Add audio in a future update', muted, panel2),
+                          Row(children: [
+                            const SizedBox(width: 48,
+                              child: Icon(Icons.music_note_rounded,
+                                  color: blueLight, size: 17)),
+                            Expanded(child: Container(
+                              height: 34,
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
+                              decoration: BoxDecoration(
+                                color: panel2,
+                                borderRadius: BorderRadius.circular(6)),
+                              child: Row(children: [
+                                Expanded(child: Text(audioName,
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: white,
+                                    fontSize: 9, fontWeight: FontWeight.w600))),
+                                IconButton(
+                                  onPressed: toggleAudioPreview,
+                                  visualDensity: VisualDensity.compact,
+                                  iconSize: 17,
+                                  color: blueLight,
+                                  icon: Icon(audioPlayer.playing
+                                    ? Icons.pause_circle
+                                    : Icons.play_circle)),
+                                IconButton(
+                                  onPressed: importAudio,
+                                  visualDensity: VisualDensity.compact,
+                                  iconSize: 17,
+                                  color: blueLight,
+                                  icon: const Icon(Icons.add_circle_outline)),
+                              ]),
+                            )),
+                          ]),
                           const SizedBox(height: 6),
                           _trackRow(Icons.text_fields_rounded, 'Text track',
                               'Add titles in a future update', muted, panel2),
@@ -582,8 +651,7 @@ class _EditorHomeState extends State<EditorHome> {
                       action(Icons.speed_rounded, 'Speed',
                           ready ? showSpeedOptions : null),
                       const SizedBox(width: 8),
-                      action(Icons.music_note_rounded, 'Audio',
-                          () => showMessage('Audio editing zai zo a mataki na gaba.')),
+                      action(Icons.music_note_rounded, 'Audio', importAudio),
                       const SizedBox(width: 8),
                       action(Icons.text_fields_rounded, 'Text',
                           () => showMessage('Text layers za su zo a mataki na gaba.')),
