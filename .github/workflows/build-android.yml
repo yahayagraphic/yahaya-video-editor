@@ -17,6 +17,8 @@ jobs:
           channel: stable
       - name: Generate Android project files
         run: flutter create --platforms=android --project-name yahaya_video_editor .
+      - name: Configure native Android video export
+        run: python3 tool/prepare_android.py
       - name: Get packages
         run: flutter pub get
       - name: Check code
