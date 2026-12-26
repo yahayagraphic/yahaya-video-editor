@@ -167,14 +167,18 @@ class _EditorHomeState extends State<EditorHome> {
       await editTextOverlay();
       if (overlayText.isEmpty || !mounted) return;
     }
-    const colors = <Color>[
+
+    double draftSize = overlayFontSize;
+    Color draftColor = overlayTextColor;
+    const choices = <Color>[
       Colors.white,
       Color(0xFF60A5FA),
       Color(0xFFFFD54F),
       Color(0xFFFF6B6B),
       Color(0xFF86EFAC),
     ];
-    final result = await showModalBottomSheet<Map<String, Object>>(
+
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF111A2B),
       builder: (sheetContext) => StatefulBuilder(
@@ -187,22 +191,22 @@ class _EditorHomeState extends State<EditorHome> {
               const Text('Text style', style: TextStyle(
                 color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 16),
-              Text('Font size: ${overlayFontSize.round()}',
-                style: const TextStyle(color: white, fontWeight: FontWeight.w700)),
+              Text('Font size: ${draftSize.round()}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               Slider(
-                value: overlayFontSize.clamp(14, 48),
+                value: draftSize.clamp(14.0, 48.0),
                 min: 14,
                 max: 48,
-                onChanged: (value) => setSheetState(() => overlayFontSize = value),
+                onChanged: (value) => setSheetState(() => draftSize = value),
               ),
               const SizedBox(height: 8),
               const Text('Text color',
-                style: TextStyle(color: white, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 12,
-                children: colors.map((color) => GestureDetector(
-                  onTap: () => setSheetState(() => overlayTextColor = color),
+                children: choices.map((color) => GestureDetector(
+                  onTap: () => setSheetState(() => draftColor = color),
                   child: Container(
                     width: 34,
                     height: 34,
@@ -210,8 +214,10 @@ class _EditorHomeState extends State<EditorHome> {
                       color: color,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: overlayTextColor == color ? blueLight : const Color(0xFF9BAAC4),
-                        width: overlayTextColor == color ? 3 : 1),
+                        color: draftColor == color
+                            ? const Color(0xFF60A5FA)
+                            : const Color(0xFF9BAAC4),
+                        width: draftColor == color ? 3 : 1,
                       ),
                     ),
                   ),
@@ -221,10 +227,14 @@ class _EditorHomeState extends State<EditorHome> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () => Navigator.pop(sheetContext, <String, Object>{
-                    'size': overlayFontSize,
-                    'color': overlayTextColor.value,
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      overlayFontSize = draftSize;
+                      overlayTextColor = draftColor;
+                    });
+                    Navigator.pop(sheetContext);
+                    showMessage('An sabunta salon rubutun.');
+                  },
                   child: const Text('Apply style'),
                 ),
               ),
@@ -233,12 +243,6 @@ class _EditorHomeState extends State<EditorHome> {
         ),
       ),
     );
-    if (result == null || !mounted) return;
-    setState(() {
-      overlayFontSize = (result['size'] as double).clamp(14, 48);
-      overlayTextColor = Color(result['color'] as int);
-    });
-    showMessage('An sabunta salon rubutun.');
   }
 
   Future<void> importVideo() async {
