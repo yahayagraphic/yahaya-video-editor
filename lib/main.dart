@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -13,27 +15,25 @@ class YahayaVideoEditorApp extends StatelessWidget {
   const YahayaVideoEditorApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'YAHAYA VIDEO EDITOR',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: page,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: orange,
-          brightness: Brightness.dark,
-          primary: orange,
-          surface: panel,
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'YAHAYA VIDEO EDITOR',
+        theme: ThemeData.dark().copyWith(
+          scaffoldBackgroundColor: page,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: orange,
+            brightness: Brightness.dark,
+            primary: orange,
+            surface: panel,
+          ),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: navy,
+            foregroundColor: Colors.white,
+            elevation: 0,
+          ),
         ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: navy,
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-      ),
-      home: const EditorHome(),
-    );
-  }
+        home: const EditorHome(),
+      );
 }
 
 class EditorHome extends StatefulWidget {
@@ -44,10 +44,33 @@ class EditorHome extends StatefulWidget {
 }
 
 class _EditorHomeState extends State<EditorHome> {
-  String? videoPath;
-  String videoName = 'Babu bidiyon da aka zaɓa';
   VideoPlayerController? controller;
+  String videoName = 'Babu bidiyon da aka zaɓa';
   bool loading = false;
+  Duration trimStart = Duration.zero;
+  Duration? trimEnd;
+  double playbackSpeed = 1;
+
+  Duration get effectiveEnd =>
+      trimEnd ?? controller?.value.duration ?? Duration.zero;
+
+  String timeLabel(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final tenths = value.inMilliseconds.remainder(1000) ~/ 100;
+    return '$minutes:$seconds.$tenths';
+  }
+
+  void onVideoTick() {
+    final current = controller;
+    if (current == null || !current.value.isInitialized || !mounted) return;
+    if (current.value.isPlaying &&
+        trimEnd != null &&
+        current.value.position >= trimEnd!) {
+      current.pause();
+    }
+    setState(() {});
+  }
 
   Future<void> importVideo() async {
     final result = await FilePicker.platform.pickFiles(
@@ -56,17 +79,22 @@ class _EditorHomeState extends State<EditorHome> {
     );
     if (result == null || result.files.single.path == null) return;
 
-    final path = result.files.single.path!;
-    final next = VideoPlayerController.file(File(path));
+    final next = VideoPlayerController.file(File(result.files.single.path!));
     setState(() => loading = true);
     try {
       await next.initialize();
       await controller?.dispose();
-      if (!mounted) return;
+      if (!mounted) {
+        await next.dispose();
+        return;
+      }
+      controller = next;
+      controller!.addListener(onVideoTick);
       setState(() {
-        controller = next;
-        videoPath = path;
         videoName = result.files.single.name;
+        trimStart = Duration.zero;
+        trimEnd = controller!.value.duration;
+        playbackSpeed = 1;
         loading = false;
       });
     } catch (_) {
@@ -74,39 +102,100 @@ class _EditorHomeState extends State<EditorHome> {
       if (!mounted) return;
       setState(() => loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('An kasa buɗe wannan bidiyon. Gwada wani bidiyo.')),
+        const SnackBar(content: Text('An kasa buɗe bidiyon. Gwada wani bidiyo.')),
       );
     }
   }
 
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  void markStart() {
+    final current = controller;
+    if (current == null) return;
+    final position = current.value.position;
+    if (position >= effectiveEnd) {
+      showMessage('Farkon yanke dole ya kasance kafin ƙarshen bidiyo.');
+      return;
+    }
+    setState(() => trimStart = position);
+  }
+
+  Future<void> markEnd() async {
+    final current = controller;
+    if (current == null) return;
+    final position = current.value.position;
+    if (position <= trimStart) {
+      showMessage('Ƙarshen yanke dole ya kasance bayan farkon bidiyo.');
+      return;
+    }
+    setState(() => trimEnd = position);
+    await current.pause();
+  }
+
+  Future<void> togglePlayback() async {
+    final current = controller;
+    if (current == null) return;
+    if (current.value.isPlaying) {
+      await current.pause();
+    } else {
+      if (current.value.position >= effectiveEnd ||
+          current.value.position < trimStart) {
+        await current.seekTo(trimStart);
+      }
+      await current.play();
+    }
+  }
+
+  Future<void> setSpeed(double speed) async {
+    setState(() => playbackSpeed = speed);
+    await controller?.setPlaybackSpeed(speed);
+  }
+
   @override
   void dispose() {
+    controller?.removeListener(onVideoTick);
     controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final current = controller;
+    final ready = current != null && current.value.isInitialized;
+
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('YAHAYA', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            Text('VIDEO EDITOR', style: TextStyle(fontSize: 10, color: orange, letterSpacing: 2.1, fontWeight: FontWeight.bold)),
+            Text('YAHAYA',
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.4)),
+            Text('VIDEO EDITOR',
+                style: TextStyle(
+                    fontSize: 10,
+                    color: orange,
+                    letterSpacing: 2.1,
+                    fontWeight: FontWeight.bold)),
           ],
         ),
         actions: [
           IconButton(
-            tooltip: 'Saituna',
+            tooltip: 'Game da manhajar',
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'YAHAYA VIDEO EDITOR',
               applicationVersion: '0.1.0',
               applicationLegalese: 'Made by YAHAYA GRAPHICS',
             ),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.info_outline),
           ),
           const SizedBox(width: 8),
         ],
@@ -115,14 +204,20 @@ class _EditorHomeState extends State<EditorHome> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
           children: [
-            const Text('Barka da zuwa!', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+            const Text('Barka da zuwa!',
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
             const SizedBox(height: 5),
-            Text('Ƙirƙiri bidiyo cikin sauƙi.', style: TextStyle(color: Colors.white.withValues(alpha: .65))),
-            const SizedBox(height: 22),
+            Text('Ƙirƙiri bidiyo cikin sauƙi.',
+                style: TextStyle(color: Colors.white.withValues(alpha: .65))),
+            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [navy, Color(0xFF202E4D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                gradient: const LinearGradient(
+                  colors: [navy, Color(0xFF202E4D)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: Colors.white.withValues(alpha: .08)),
               ),
@@ -131,18 +226,27 @@ class _EditorHomeState extends State<EditorHome> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.movie_creation_outlined, color: orange, size: 26),
+                      Icon(Icons.movie_creation_outlined,
+                          color: orange, size: 26),
                       SizedBox(width: 9),
-                      Text('Sabon aikin bidiyo', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                      Text('Sabon aikin bidiyo',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 17)),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text('Zaɓi bidiyo daga wayarka domin fara gyarawa.', style: TextStyle(color: Colors.white.withValues(alpha: .72))),
+                  Text('Zaɓi bidiyo daga wayarka domin fara gyarawa.',
+                      style:
+                          TextStyle(color: Colors.white.withValues(alpha: .72))),
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 14)),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: orange,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
                       onPressed: loading ? null : importVideo,
                       icon: const Icon(Icons.add),
                       label: Text(loading ? 'Ana buɗewa...' : 'Zaɓi bidiyo'),
@@ -151,39 +255,168 @@ class _EditorHomeState extends State<EditorHome> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Container(
-              height: 220,
+              height: 225,
               width: double.infinity,
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white12),
+              ),
               clipBehavior: Clip.antiAlias,
-              child: controller != null && controller!.value.isInitialized
+              child: ready
                   ? Stack(
                       alignment: Alignment.center,
                       children: [
-                        AspectRatio(aspectRatio: controller!.value.aspectRatio, child: VideoPlayer(controller!)),
+                        Center(
+                          child: AspectRatio(
+                            aspectRatio: current.value.aspectRatio,
+                            child: VideoPlayer(current),
+                          ),
+                        ),
                         IconButton.filled(
-                          style: IconButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.black),
-                          onPressed: () => setState(() => controller!.value.isPlaying ? controller!.pause() : controller!.play()),
-                          icon: Icon(controller!.value.isPlaying ? Icons.pause : Icons.play_arrow),
+                          style: IconButton.styleFrom(
+                            backgroundColor: orange,
+                            foregroundColor: Colors.black,
+                          ),
+                          onPressed: togglePlayback,
+                          icon: Icon(current.value.isPlaying
+                              ? Icons.pause
+                              : Icons.play_arrow),
                         ),
                       ],
                     )
                   : const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.video_library_outlined, size: 48, color: orange),
+                        Icon(Icons.video_library_outlined,
+                            size: 48, color: orange),
                         SizedBox(height: 10),
-                        Text('Preview na bidiyo', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Preview na bidiyo',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         SizedBox(height: 4),
-                        Text('Bidiyon da ka zaɓa zai bayyana a nan', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                        Text('Bidiyon da ka zaɓa zai bayyana a nan',
+                            style:
+                                TextStyle(color: Colors.white54, fontSize: 12)),
                       ],
                     ),
             ),
-            const SizedBox(height: 12),
-            Text(videoName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+            if (ready) ...[
+              const SizedBox(height: 14),
+              Text(videoName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: Colors.white70, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: panel, borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Timeline / Lokacin bidiyo',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    VideoProgressIndicator(
+                      current,
+                      allowScrubbing: true,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      colors: const VideoProgressColors(
+                        playedColor: orange,
+                        bufferedColor: Colors.white30,
+                        backgroundColor: Colors.white12,
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(timeLabel(current.value.position),
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.white70)),
+                        Text(timeLabel(current.value.duration),
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.white70)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: markStart,
+                            icon: const Icon(Icons.first_page),
+                            label: const Text('Saita Farko'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: markEnd,
+                            icon: const Icon(Icons.last_page),
+                            label: const Text('Saita Ƙarshe'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Zaɓaɓɓen yanki: ${timeLabel(trimStart)} – ${timeLabel(effectiveEnd)}',
+                      style: const TextStyle(
+                          color: orange,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(Icons.speed, color: orange, size: 19),
+                        const SizedBox(width: 8),
+                        const Text('Saurin kallo'),
+                        const Spacer(),
+                        DropdownButton<double>(
+                          value: playbackSpeed,
+                          dropdownColor: navy,
+                          underline: const SizedBox.shrink(),
+                          items: const [0.5, 0.75, 1, 1.25, 1.5, 2]
+                              .map((speed) => DropdownMenuItem(
+                                    value: speed,
+                                    child: Text('${speed}x'),
+                                  ))
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) setSpeed(value);
+                          },
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          setState(() {
+                            trimStart = Duration.zero;
+                            trimEnd = current.value.duration;
+                          });
+                          await current.seekTo(Duration.zero);
+                        },
+                        icon: const Icon(Icons.restart_alt),
+                        label: const Text('Sake saita yanke'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              const Text('Babu bidiyon da aka zaɓa tukuna.',
+                  style: TextStyle(color: Colors.white70)),
+            ],
             const SizedBox(height: 22),
-            const Text('Kayan aikin gyara', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Kayan aikin gyara',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             GridView.count(
               crossAxisCount: 3,
@@ -204,12 +437,18 @@ class _EditorHomeState extends State<EditorHome> {
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(
+                  color: panel, borderRadius: BorderRadius.circular(16)),
               child: const Row(
                 children: [
                   Icon(Icons.info_outline, color: orange),
                   SizedBox(width: 10),
-                  Expanded(child: Text('Wannan sigar farko ce. Ana gina kayan yanke bidiyo da fitar da shi a mataki na gaba.', style: TextStyle(fontSize: 12, color: Colors.white70))),
+                  Expanded(
+                    child: Text(
+                      'A wannan matakin za ka iya shigo da bidiyo, kallonsa, saita farkon da ƙarshen yankin da kake so, da canza saurin kallo. Fitar da sabon bidiyo yana cikin aikin gaba.',
+                      style: TextStyle(fontSize: 12, color: Colors.white70),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -223,20 +462,25 @@ class _EditorHomeState extends State<EditorHome> {
 class ToolTile extends StatelessWidget {
   final IconData icon;
   final String label;
+
   const ToolTile({super.key, required this.icon, required this.label});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withValues(alpha: .06))),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: orange, size: 25),
-          const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: panel,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: Colors.white.withValues(alpha: .06)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: orange, size: 25),
+            const SizedBox(height: 8),
+            Text(label,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+          ],
+        ),
+      );
 }
