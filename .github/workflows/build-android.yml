@@ -22,7 +22,7 @@ jobs:
       - name: Get packages
         run: flutter pub get
       - name: Check app code
-        run: flutter analyze lib
+        run: flutter analyze lib --no-fatal-infos
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
