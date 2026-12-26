@@ -8,10 +8,10 @@ import 'package:video_player/video_player.dart';
 
 void main() => runApp(const YahayaVideoEditorApp());
 
-const navy = Color(0xFF101B36);
-const orange = Color(0xFFFF8A00);
-const page = Color(0xFF080D18);
-const panel = Color(0xFF151E31);
+const navy = Color(0xFF123B9A);
+const orange = Color(0xFF155EEF);
+const page = Color(0xFFF6F8FC);
+const panel = Color(0xFFFFFFFF);
 const exportChannel = MethodChannel('yahaya.video/export');
 
 class YahayaVideoEditorApp extends StatelessWidget {
@@ -21,17 +21,17 @@ class YahayaVideoEditorApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'YAHAYA VIDEO EDITOR',
-        theme: ThemeData.dark().copyWith(
+        theme: ThemeData(useMaterial3: true).copyWith(
           scaffoldBackgroundColor: page,
           colorScheme: ColorScheme.fromSeed(
             seedColor: orange,
-            brightness: Brightness.dark,
+            brightness: Brightness.light,
             primary: orange,
             surface: panel,
           ),
           appBarTheme: const AppBarTheme(
-            backgroundColor: navy,
-            foregroundColor: Colors.white,
+            backgroundColor: page,
+            foregroundColor: const Color(0xFF17233D),
             elevation: 0,
           ),
         ),
@@ -279,8 +279,8 @@ class _EditorHomeState extends State<EditorHome> {
                     width: double.infinity,
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: orange,
-                        foregroundColor: Colors.black,
+                        backgroundColor: const Color(0xFF155EEF),
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: loading ? null : importVideo,
@@ -327,7 +327,7 @@ class _EditorHomeState extends State<EditorHome> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.video_library_outlined,
-                            size: 48, color: orange),
+                            size: 48, color: const Color(0xFF155EEF)),
                         SizedBox(height: 10),
                         Text('Preview na bidiyo',
                             style: TextStyle(fontWeight: FontWeight.bold)),
@@ -349,7 +349,7 @@ class _EditorHomeState extends State<EditorHome> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                    color: panel, borderRadius: BorderRadius.circular(16)),
+                    color: Colors.white, borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -399,19 +399,19 @@ class _EditorHomeState extends State<EditorHome> {
                     Text(
                       'Zaɓaɓɓen yanki: ${timeLabel(trimStart)} – ${timeLabel(effectiveEnd)}',
                       style: const TextStyle(
-                          color: orange,
+                          color: const Color(0xFF155EEF),
                           fontSize: 12,
                           fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
                     Row(children: [
-                      const Icon(Icons.speed, color: orange, size: 19),
+                      const Icon(Icons.speed, color: const Color(0xFF155EEF), size: 19),
                       const SizedBox(width: 8),
                       const Text('Saurin kallo'),
                       const Spacer(),
                       DropdownButton<double>(
                         value: playbackSpeed,
-                        dropdownColor: navy,
+                        dropdownColor: Colors.white,
                         underline: const SizedBox.shrink(),
                         items: const <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
                             .map((speed) => DropdownMenuItem(
@@ -525,7 +525,7 @@ class ToolTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: orange, size: 25),
+            Icon(icon, color: const Color(0xFF155EEF), size: 25),
             const SizedBox(height: 8),
             Text(label,
                 style:
