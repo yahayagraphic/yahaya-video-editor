@@ -176,7 +176,7 @@ class _EditorHomeState extends State<EditorHome> {
     ];
     final result = await showModalBottomSheet<Map<String, Object>>(
       context: context,
-      backgroundColor: panel,
+      backgroundColor: const Color(0xFF111A2B),
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -185,7 +185,7 @@ class _EditorHomeState extends State<EditorHome> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('Text style', style: TextStyle(
-                color: white, fontSize: 18, fontWeight: FontWeight.w800)),
+                color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 16),
               Text('Font size: ${overlayFontSize.round()}',
                 style: const TextStyle(color: white, fontWeight: FontWeight.w700)),
@@ -210,7 +210,7 @@ class _EditorHomeState extends State<EditorHome> {
                       color: color,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: overlayTextColor == color ? blueLight : muted,
+                        color: overlayTextColor == color ? blueLight : const Color(0xFF9BAAC4),
                         width: overlayTextColor == color ? 3 : 1),
                       ),
                     ),
