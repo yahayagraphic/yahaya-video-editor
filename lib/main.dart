@@ -296,6 +296,7 @@ class _EditorHomeState extends State<EditorHome> {
                         ),
                       ),
                     ),
+                  ),
                   const SizedBox(height: 9),
                   Row(children: [
                     Expanded(child: OutlinedButton(onPressed: markStart, child: const Text('Set start'))),
