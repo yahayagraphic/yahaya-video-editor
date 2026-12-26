@@ -278,7 +278,24 @@ class _EditorHomeState extends State<EditorHome> {
                   const Row(children: [Icon(Icons.view_timeline_rounded, color: blue, size: 18), SizedBox(width: 7), Text('CLIP TIMELINE', style: TextStyle(color: navy, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .9))]),
                   const SizedBox(height: 10),
                   Container(height: 38, padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(8)),
-                    child: Row(children: List.generate(8, (i) => Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(gradient: LinearGradient(colors: i.isEven ? const [blue, Color(0xFF6D9BFF)] : const [navy, blue]), borderRadius: BorderRadius.circular(4)))))),
+                    child: Row(
+                      children: List.generate(
+                        8,
+                        (i) => Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: i.isEven
+                                    ? const [blue, Color(0xFF6D9BFF)]
+                                    : const [navy, blue],
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 9),
                   Row(children: [
                     Expanded(child: OutlinedButton(onPressed: markStart, child: const Text('Set start'))),
