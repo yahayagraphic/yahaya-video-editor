@@ -3,15 +3,25 @@ from pathlib import Path
 # This script runs in GitHub Actions after Flutter generates the Android folder.
 gradle = Path("android/app/build.gradle.kts")
 text = gradle.read_text()
+
+# AndroidX lifecycle used by file_picker now requires compileSdk 36 or newer.
+text = text.replace(
+    "compileSdk = flutter.compileSdkVersion",
+    "compileSdk = 36",
+)
+text = text.replace(
+    "compileSdkVersion = flutter.compileSdkVersion",
+    "compileSdkVersion = 36",
+)
+
 dependency = '    implementation("androidx.media3:media3-transformer:1.5.1")\n'
 if "media3-transformer" not in text:
     marker = "dependencies {"
     if marker in text:
         text = text.replace(marker, marker + "\n" + dependency, 1)
     else:
-        # Some Flutter Kotlin DSL templates omit a dependencies block.
         text = text.rstrip() + "\n\ndependencies {\n" + dependency + "}\n"
-    gradle.write_text(text)
+gradle.write_text(text)
 
 main_activity = Path("android/app/src/main/kotlin/com/example/yahaya_video_editor/MainActivity.kt")
 main_activity.parent.mkdir(parents=True, exist_ok=True)
@@ -95,4 +105,4 @@ class MainActivity : FlutterActivity() {
     }
 }
 """)
-print("Android Media3 export bridge prepared.")
+print("Prepared Android Media3 bridge and set compileSdk to 36.")
