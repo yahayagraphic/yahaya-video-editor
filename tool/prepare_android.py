@@ -6,9 +6,11 @@ text = gradle.read_text()
 dependency = '    implementation("androidx.media3:media3-transformer:1.5.1")\n'
 if "media3-transformer" not in text:
     marker = "dependencies {"
-    if marker not in text:
-        raise SystemExit("Could not find dependencies block in app/build.gradle.kts")
-    text = text.replace(marker, marker + "\n" + dependency, 1)
+    if marker in text:
+        text = text.replace(marker, marker + "\n" + dependency, 1)
+    else:
+        # Some Flutter Kotlin DSL templates omit a dependencies block.
+        text = text.rstrip() + "\n\ndependencies {\n" + dependency + "}\n"
     gradle.write_text(text)
 
 main_activity = Path("android/app/src/main/kotlin/com/example/yahaya_video_editor/MainActivity.kt")
