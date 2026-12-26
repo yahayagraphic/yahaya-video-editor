@@ -204,307 +204,124 @@ class _EditorHomeState extends State<EditorHome> {
   Widget build(BuildContext context) {
     final current = controller;
     final ready = current != null && current.value.isInitialized;
-
+    const blue = Color(0xFF155EEF);
+    const navy = Color(0xFF123B9A);
+    const pale = Color(0xFFEAF1FF);
+    const line = Color(0xFFDCE6FA);
+    Widget tool(IconData icon, String label) => Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15), border: Border.all(color: line)),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(width: 40, height: 40, decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: blue)),
+        const SizedBox(height: 7), Text(label, style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 11)),
+      ]));
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('YAHAYA',
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.4)),
-            Text('VIDEO EDITOR',
-                style: TextStyle(
-                    fontSize: 10,
-                    color: orange,
-                    letterSpacing: 2.1,
-                    fontWeight: FontWeight.bold)),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Game da manhajar',
-            onPressed: () => showAboutDialog(
-              context: context,
-              applicationName: 'YAHAYA VIDEO EDITOR',
-              applicationVersion: '0.1.0',
-              applicationLegalese: 'Made by YAHAYA GRAPHICS',
-            ),
-            icon: const Icon(Icons.info_outline),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-          children: [
-            const Text('Barka da zuwa!',
-                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 5),
-            Text('Ƙirƙiri bidiyo cikin sauƙi.',
-                style: TextStyle(color: Colors.white.withValues(alpha: .65))),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [navy, Color(0xFF202E4D)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.white.withValues(alpha: .08)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(children: [
-                    Icon(Icons.movie_creation_outlined,
-                        color: orange, size: 26),
-                    SizedBox(width: 9),
-                    Text('Sabon aikin bidiyo',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 17)),
-                  ]),
-                  const SizedBox(height: 10),
-                  Text('Zaɓi bidiyo daga wayarka domin fara gyarawa.',
-                      style:
-                          TextStyle(color: Colors.white.withValues(alpha: .72))),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF155EEF),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: loading ? null : importVideo,
-                      icon: const Icon(Icons.add),
-                      label: Text(loading ? 'Ana buɗewa...' : 'Zaɓi bidiyo'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              height: 225,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.white12),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: ready
-                  ? Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Center(
-                          child: AspectRatio(
-                            aspectRatio: current.value.aspectRatio,
-                            child: VideoPlayer(current),
-                          ),
-                        ),
-                        IconButton.filled(
-                          style: IconButton.styleFrom(
-                            backgroundColor: orange,
-                            foregroundColor: Colors.black,
-                          ),
-                          onPressed: togglePlayback,
-                          icon: Icon(current.value.isPlaying
-                              ? Icons.pause
-                              : Icons.play_arrow),
-                        ),
-                      ],
-                    )
-                  : const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.video_library_outlined,
-                            size: 48, color: const Color(0xFF155EEF)),
-                        SizedBox(height: 10),
-                        Text('Preview na bidiyo',
-                            style: TextStyle(fontWeight: FontWeight.bold)),
-                        SizedBox(height: 4),
-                        Text('Bidiyon da ka zaɓa zai bayyana a nan',
-                            style:
-                                TextStyle(color: Colors.white54, fontSize: 12)),
-                      ],
-                    ),
-            ),
+      backgroundColor: const Color(0xFFF7F9FE),
+      appBar: AppBar(backgroundColor: Colors.white, surfaceTintColor: Colors.white, elevation: 0, titleSpacing: 18,
+        title: Row(children: [
+          Container(width: 38, height: 38, decoration: BoxDecoration(gradient: const LinearGradient(colors: [blue, navy]), borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.movie_creation_rounded, color: Colors.white)),
+          const SizedBox(width: 10),
+          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('YAHAYA', style: TextStyle(color: navy, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+            Text('VIDEO EDITOR', style: TextStyle(color: blue, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 2)),
+          ]),
+        ]),
+        actions: [IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'YAHAYA VIDEO EDITOR', applicationVersion: '0.1.0'), icon: const Icon(Icons.help_outline_rounded, color: navy)), const SizedBox(width: 7)]),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
+        const Text('Edit Studio', style: TextStyle(color: navy, fontSize: 25, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        const Text('Create something worth watching.', style: TextStyle(color: Color(0xFF5571A8), fontSize: 12)),
+        const SizedBox(height: 17),
+        Container(padding: const EdgeInsets.all(19), decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [blue, navy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(23), boxShadow: const [BoxShadow(color: Color(0x26155EEF), blurRadius: 18, offset: Offset(0, 8))]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Row(children: [Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18), SizedBox(width: 7), Text('YOUR CREATIVE WORKSPACE', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2))]),
+            const SizedBox(height: 13),
+            const Text('Bring your video\nto life.', style: TextStyle(color: Colors.white, fontSize: 26, height: 1.08, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            Text('Import a clip and start creating with simple editing tools.', style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 12)),
+            const SizedBox(height: 17),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: navy, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+              onPressed: loading ? null : importVideo,
+              icon: loading ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: navy)) : const Icon(Icons.add_rounded),
+              label: Text(loading ? 'Importing video...' : (ready ? 'Replace video' : 'Start new project')))),
+          ])),
+        const SizedBox(height: 22),
+        Row(children: [
+          const Expanded(child: Text('EDITOR WORKSPACE', style: TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1))),
+          if (ready) const Text('CLIP LOADED', style: TextStyle(color: blue, fontSize: 9, fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 10),
+        Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(21), border: Border.all(color: line)),
+          child: Column(children: [
+            Container(height: 218, width: double.infinity, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF102B69), Color(0xFF071A46)]), borderRadius: BorderRadius.circular(15)), clipBehavior: Clip.antiAlias,
+              child: ready ? Stack(alignment: Alignment.center, children: [
+                Center(child: AspectRatio(aspectRatio: current.value.aspectRatio, child: VideoPlayer(current))),
+                Positioned(top: 10, left: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: navy.withValues(alpha: .75), borderRadius: BorderRadius.circular(7)), child: const Text('PREVIEW', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)))),
+                IconButton.filled(style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: blue, fixedSize: const Size(55, 55)), onPressed: togglePlayback, icon: Icon(current.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 30)),
+              ]) : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.video_library_rounded, color: Colors.white, size: 43), SizedBox(height: 10),
+                Text('VIDEO PREVIEW', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                SizedBox(height: 5), Text('Your selected clip appears here', style: TextStyle(color: Color(0xFFDCE6FA), fontSize: 11)),
+              ])),
             if (ready) ...[
-              const SizedBox(height: 14),
-              Text(videoName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      color: Colors.white70, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                    color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Timeline / Lokacin bidiyo',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    VideoProgressIndicator(
-                      current,
-                      allowScrubbing: true,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      colors: const VideoProgressColors(
-                        playedColor: orange,
-                        bufferedColor: Colors.white30,
-                        backgroundColor: Colors.white12,
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(timeLabel(current.value.position),
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.white70)),
-                        Text(timeLabel(current.value.duration),
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.white70)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: markStart,
-                          icon: const Icon(Icons.first_page),
-                          label: const Text('Saita Farko'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: markEnd,
-                          icon: const Icon(Icons.last_page),
-                          label: const Text('Saita Ƙarshe'),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Zaɓaɓɓen yanki: ${timeLabel(trimStart)} – ${timeLabel(effectiveEnd)}',
-                      style: const TextStyle(
-                          color: const Color(0xFF155EEF),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      const Icon(Icons.speed, color: const Color(0xFF155EEF), size: 19),
-                      const SizedBox(width: 8),
-                      const Text('Saurin kallo'),
-                      const Spacer(),
-                      DropdownButton<double>(
-                        value: playbackSpeed,
-                        dropdownColor: Colors.white,
-                        underline: const SizedBox.shrink(),
-                        items: const <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-                            .map((speed) => DropdownMenuItem(
-                                  value: speed,
-                                  child: Text('${speed}x'),
-                                ))
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) setSpeed(value);
-                        },
-                      ),
-                    ]),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: orange,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        onPressed: exporting ? null : exportVideo,
-                        icon: exporting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.black),
-                              )
-                            : const Icon(Icons.file_download_outlined),
-                        label: Text(exporting
-                            ? 'Ana fitar da bidiyo...'
-                            : 'Fitar da yankakken bidiyo'),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () async {
-                        setState(() {
-                          trimStart = Duration.zero;
-                          trimEnd = current.value.duration;
-                        });
-                        await current.seekTo(Duration.zero);
-                      },
-                      icon: const Icon(Icons.restart_alt),
-                      label: const Text('Sake saita yanke'),
-                    ),
-                  ],
-                ),
-              ),
-            ] else ...[
-              const SizedBox(height: 12),
-              const Text('Babu bidiyon da aka zaɓa tukuna.',
-                  style: TextStyle(color: Colors.white70)),
-            ],
-            const SizedBox(height: 22),
-            const Text('Kayan aikin gyara',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.08,
-              children: const [
-                ToolTile(icon: Icons.content_cut, label: 'Yanke'),
-                ToolTile(icon: Icons.music_note, label: 'Sauti'),
-                ToolTile(icon: Icons.title, label: 'Rubutu'),
-                ToolTile(icon: Icons.filter, label: 'Filters'),
-                ToolTile(icon: Icons.speed, label: 'Sauri'),
-                ToolTile(icon: Icons.tune, label: 'Launi'),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                  color: panel, borderRadius: BorderRadius.circular(16)),
-              child: const Row(children: [
-                Icon(Icons.info_outline, color: orange),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Zaɓi bidiyo, saita farkon da ƙarshensa, sannan ka fitar da sabon MP4. Ana ƙara sauran kayan aikin gyara a matakai.',
-                    style: TextStyle(fontSize: 12, color: Colors.white70),
-                  ),
-                ),
+              const SizedBox(height: 13),
+              Row(children: [
+                const Icon(Icons.movie_outlined, color: blue, size: 19), const SizedBox(width: 7),
+                Expanded(child: Text(videoName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w800))),
+                Text(timeLabel(current.value.position), style: const TextStyle(color: blue, fontSize: 11, fontWeight: FontWeight.w900)),
               ]),
-            ),
-          ],
-        ),
-      ),
+              VideoProgressIndicator(current, allowScrubbing: true, padding: const EdgeInsets.symmetric(vertical: 10), colors: const VideoProgressColors(playedColor: blue, bufferedColor: Color(0xFFB7CCF8), backgroundColor: Color(0xFFE7EEFC))),
+              Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFF5F8FF), borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Row(children: [Icon(Icons.view_timeline_rounded, color: blue, size: 18), SizedBox(width: 7), Text('CLIP TIMELINE', style: TextStyle(color: navy, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .9))]),
+                  const SizedBox(height: 10),
+                  Container(height: 38, padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(8)),
+                    child: Row(children: List.generate(8, (i) => Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(gradient: LinearGradient(colors: i.isEven ? const [blue, Color(0xFF6D9BFF)] : const [navy, blue]), borderRadius: BorderRadius.circular(4)))))),
+                  const SizedBox(height: 9),
+                  Row(children: [
+                    Expanded(child: OutlinedButton(onPressed: markStart, child: const Text('Set start'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: OutlinedButton(onPressed: markEnd, child: const Text('Set end'))),
+                  ]),
+                  Text('Selected: ' + timeLabel(trimStart) + ' – ' + timeLabel(effectiveEnd), style: const TextStyle(color: blue, fontSize: 10, fontWeight: FontWeight.w800)),
+                ])),
+              Row(children: [
+                const Icon(Icons.speed_rounded, color: blue, size: 18), const SizedBox(width: 7),
+                const Text('Preview speed', style: TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w700)), const Spacer(),
+                DropdownButton<double>(value: playbackSpeed, underline: const SizedBox.shrink(), dropdownColor: Colors.white,
+                  items: const <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((speed) => DropdownMenuItem(value: speed, child: Text(speed.toString() + 'x'))).toList(),
+                  onChanged: (value) { if (value != null) setSpeed(value); }),
+              ]),
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                onPressed: exporting ? null : exportVideo,
+                icon: exporting ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.file_upload_rounded),
+                label: Text(exporting ? 'Exporting video...' : 'Export video'))),
+              Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () async {
+                setState(() { trimStart = Duration.zero; trimEnd = current.value.duration; });
+                await current.seekTo(Duration.zero);
+              }, icon: const Icon(Icons.restart_alt_rounded, size: 17), label: const Text('Reset trim'))),
+            ] else const Padding(padding: EdgeInsets.all(12), child: Text('Import a video to unlock the editing timeline and export controls.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF5571A8), fontSize: 11))),
+          ])),
+        const SizedBox(height: 22),
+        const Text('QUICK TOOLS', style: TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(height: 10),
+        GridView.count(crossAxisCount: 4, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 9, crossAxisSpacing: 9, childAspectRatio: .88,
+          children: [
+            tool(Icons.content_cut_rounded, 'Trim'), tool(Icons.speed_rounded, 'Speed'),
+            tool(Icons.music_note_rounded, 'Audio'), tool(Icons.text_fields_rounded, 'Text'),
+          ]),
+        const SizedBox(height: 18),
+        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(15)),
+          child: const Row(children: [
+            Icon(Icons.tips_and_updates_outlined, color: navy, size: 19), SizedBox(width: 9),
+            Expanded(child: Text('More tools including layers, transitions, effects and captions will be added in upcoming versions.', style: TextStyle(color: navy, fontSize: 11, height: 1.4))),
+          ])),
+        const SizedBox(height: 20),
+        const Center(child: Text('YAHAYA GRAPHICS  •  DESIGN WITH STYLE', style: TextStyle(color: navy, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1))),
+      ])),
     );
   }
 }
