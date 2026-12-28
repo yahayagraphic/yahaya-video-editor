@@ -789,6 +789,12 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
           'outputPath': output.path,
           'clips': exportClips,
           'quality': exportQuality,
+          'overlayImagePath': overlayImagePath,
+          'overlayGraphic': overlayGraphic,
+          'overlayGraphicType': overlayGraphicType,
+          'overlayX': overlayPosition.dx,
+          'overlayY': overlayPosition.dy,
+          'overlayScale': overlayScale,
         },
       );
       if (!mounted) return;
