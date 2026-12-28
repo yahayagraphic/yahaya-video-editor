@@ -10,7 +10,7 @@ import 'package:video_player/video_player.dart';
 void main() => runApp(const YahayaVideoEditorApp());
 
 const navy = Color(0xFF123B9A);
-const orange = Color(0xFF155EEF);
+const orange = Color(0xFF2563EB);
 const page = Color(0xFFF6F8FC);
 const panel = Color(0xFFFFFFFF);
 const exportChannel = MethodChannel('yahaya.video/export');
@@ -40,6 +40,177 @@ class YahayaVideoEditorApp extends StatelessWidget {
       );
 }
 
+class EditorHome extends StatefulWidget {
+  const EditorHome({super.key});
+  @override
+  State<EditorHome> createState() => _EditorHomeState();
+}
+
+class _EditorHomeState extends State<EditorHome> {
+  int tab = 0;
+  static const blue = Color(0xFF2563EB);
+  static const ink = Color(0xFF101828);
+
+  void openEditor() => Navigator.push(context,
+    MaterialPageRoute(builder: (_) => const EditorWorkspace()));
+
+  void comingSoon(String name) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('$name zai zo a mataki na gaba.')));
+
+  Widget tile(IconData icon, String name, {bool active = false}) =>
+    InkWell(
+      onTap: active ? openEditor : () => comingSoon(name),
+      borderRadius: BorderRadius.circular(17),
+      child: Container(
+        decoration: BoxDecoration(color: Colors.white,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: const Color(0xFFE4EAF5))),
+        padding: const EdgeInsets.all(9),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(width: 47, height: 47,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1746B8), Color(0xFF60A5FA)]),
+              borderRadius: BorderRadius.circular(15)),
+            child: Icon(icon, color: Colors.white, size: 24)),
+          const SizedBox(height: 9),
+          Text(name, textAlign: TextAlign.center,
+            style: const TextStyle(color: ink, fontSize: 11,
+              fontWeight: FontWeight.w700)),
+          if (!active) const Text('Coming soon',
+            style: TextStyle(color: Color(0xFF8793A8), fontSize: 9)),
+        ]),
+      ),
+    );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F8FF),
+      body: SafeArea(child: tab == 0 ? _home() : _other()),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFDCE9FF),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.edit_rounded), label: 'Edit'),
+          NavigationDestination(icon: Icon(Icons.dashboard_rounded), label: 'Templates'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_rounded), label: 'AI Lab'),
+          NavigationDestination(icon: Icon(Icons.folder_rounded), label: 'Library'),
+          NavigationDestination(icon: Icon(Icons.person_rounded), label: 'Me'),
+        ],
+      ),
+    );
+  }
+
+  Widget _home() => CustomScrollView(slivers: [
+    SliverToBoxAdapter(child: Padding(
+      padding: const EdgeInsets.fromLTRB(19, 17, 19, 12),
+      child: Row(children: [
+        Container(width: 43, height: 43,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF1746B8), Color(0xFF60A5FA)]),
+            borderRadius: BorderRadius.circular(14)),
+          child: const Icon(Icons.movie_creation_rounded, color: Colors.white)),
+        const SizedBox(width: 10),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('YAHAYA VIDEO EDITOR', style: TextStyle(
+              color: ink, fontSize: 14, fontWeight: FontWeight.w900)),
+            Text('Create. Edit. Share.', style: TextStyle(
+              color: Color(0xFF78869D), fontSize: 11)),
+          ])),
+        IconButton(onPressed: () => comingSoon('Search'),
+          icon: const Icon(Icons.search_rounded, color: ink)),
+      ]),
+    )),
+    SliverToBoxAdapter(child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 17),
+      child: Container(height: 166, padding: const EdgeInsets.all(19),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF123B9A), Color(0xFF2563EB), Color(0xFF60A5FA)],
+            begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(23)),
+        child: Stack(children: [
+          const Positioned(right: 0, top: 4,
+            child: Icon(Icons.movie_filter_rounded,
+              size: 105, color: Color(0x44FFFFFF))),
+          Column(crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Text('YOUR CREATIVE STUDIO', style: TextStyle(
+              color: Color(0xFFDCEAFF), fontSize: 10,
+              fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+            const SizedBox(height: 7),
+            const Text('Bring your ideas\nto life.', style: TextStyle(
+              color: Colors.white, fontSize: 23, height: 1.05,
+              fontWeight: FontWeight.w900)),
+            const SizedBox(height: 11),
+            FilledButton.icon(onPressed: openEditor,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white, foregroundColor: blue),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('New video')),
+          ]),
+        ])),
+    )),
+    SliverToBoxAdapter(child: Padding(
+      padding: const EdgeInsets.fromLTRB(19, 22, 19, 12),
+      child: Row(children: [
+        const Expanded(child: Text('Start creating', style: TextStyle(
+          color: ink, fontSize: 17, fontWeight: FontWeight.w900))),
+        TextButton(onPressed: openEditor, child: const Text('Open editor')),
+      ]),
+    )),
+    SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 17),
+      sliver: SliverGrid.count(crossAxisCount: 3,
+        crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: .91,
+        children: [
+          tile(Icons.video_library_rounded, 'New video', active: true),
+          tile(Icons.photo_outlined, 'Edit photo'),
+          tile(Icons.auto_awesome_rounded, 'AI generator'),
+          tile(Icons.closed_caption_rounded, 'Auto captions'),
+          tile(Icons.content_cut_rounded, 'AI clipper'),
+          tile(Icons.face_retouching_natural_rounded, 'Retouch'),
+          tile(Icons.image_search_rounded, 'Photo tools'),
+          tile(Icons.mic_rounded, 'Record voice'),
+          tile(Icons.tune_rounded, 'Auto enhance'),
+          tile(Icons.style_rounded, 'Cover maker'),
+          tile(Icons.layers_rounded, 'Remove background'),
+          tile(Icons.cloud_outlined, 'Cloud space'),
+        ])),
+    SliverToBoxAdapter(child: Padding(
+      padding: const EdgeInsets.fromLTRB(19, 23, 19, 28),
+      child: Container(padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE4EAF5))),
+        child: const Row(children: [
+          Icon(Icons.video_collection_outlined, color: blue, size: 27),
+          SizedBox(width: 11),
+          Expanded(child: Text('Recent projects will appear here.',
+            style: TextStyle(color: Color(0xFF78869D), fontSize: 12))),
+        ])),
+    )),
+  ]);
+
+  Widget _other() {
+    final labels = ['Templates', 'AI Lab', 'Library', 'My account'];
+    final icons = [Icons.dashboard_rounded, Icons.auto_awesome_rounded,
+      Icons.folder_rounded, Icons.person_rounded];
+    return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icons[tab - 1], color: blue, size: 48),
+      const SizedBox(height: 12),
+      Text(labels[tab - 1], style: const TextStyle(
+        color: ink, fontSize: 20, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      const Text('This section is being prepared.',
+        style: TextStyle(color: Color(0xFF78869D))),
+    ]));
+  }
+}
+
 class TimelineClip {
   final Duration start;
   final Duration end;
@@ -47,14 +218,14 @@ class TimelineClip {
   Duration get length => end - start;
 }
 
-class EditorHome extends StatefulWidget {
-  const EditorHome({super.key});
+class EditorWorkspace extends StatefulWidget {
+  const EditorWorkspace({super.key});
 
   @override
-  State<EditorHome> createState() => _EditorHomeState();
+  State<EditorWorkspace> createState() => _EditorWorkspaceState();
 }
 
-class _EditorHomeState extends State<EditorHome> {
+class _EditorWorkspaceState extends State<EditorWorkspace> {
   VideoPlayerController? controller;
   final AudioPlayer audioPlayer = AudioPlayer();
   String? audioPath;
