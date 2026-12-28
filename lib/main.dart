@@ -230,7 +230,7 @@ class _EditorHomeState extends State<EditorHome> {
             Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(
+                Text(title, style: TextStyle(
                   color: ink, fontSize: 13, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text(subtitle, style: TextStyle(
@@ -307,7 +307,7 @@ class _EditorHomeState extends State<EditorHome> {
       SliverToBoxAdapter(child: Padding(
         padding: const EdgeInsets.fromLTRB(19, 22, 19, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(headings[tab - 1], style: const TextStyle(
+          Text(headings[tab - 1], style: TextStyle(
             color: ink, fontSize: 23, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           Text(descriptions[tab - 1], style: TextStyle(
