@@ -56,6 +56,7 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
@@ -78,26 +79,34 @@ class MainActivity : FlutterActivity() {
 
                 val inputPath = call.argument<String>("inputPath")
                 val outputPath = call.argument<String>("outputPath")
-                val startMs = call.argument<Number>("startMs")?.toLong() ?: 0L
-                val endMs = call.argument<Number>("endMs")?.toLong() ?: 0L
+                val rawClips = call.argument<List<Map<String, Number>>>("clips")
+                val clipRanges = rawClips?.mapNotNull { clip ->
+                    val start = clip["startMs"]?.toLong()
+                    val end = clip["endMs"]?.toLong()
+                    if (start != null && end != null && end > start) start to end else null
+                } ?: emptyList()
 
                 if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank() ||
-                    endMs <= startMs || !File(inputPath).exists()) {
+                    clipRanges.isEmpty() || !File(inputPath).exists()) {
                     result.error("INVALID_INPUT", "Bayanan bidiyo ba su cika ba.", null)
                     return@setMethodCallHandler
                 }
 
                 try {
                     File(outputPath).parentFile?.mkdirs()
-                    val clipping = MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(startMs)
-                        .setEndPositionMs(endMs)
-                        .build()
-                    val mediaItem = MediaItem.Builder()
-                        .setUri(Uri.fromFile(File(inputPath)))
-                        .setClippingConfiguration(clipping)
-                        .build()
-                    val editedItem = EditedMediaItem.Builder(mediaItem).build()
+                    val editedItems = clipRanges.map { (startMs, endMs) ->
+                        val clipping = MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(startMs)
+                            .setEndPositionMs(endMs)
+                            .build()
+                        val mediaItem = MediaItem.Builder()
+                            .setUri(Uri.fromFile(File(inputPath)))
+                            .setClippingConfiguration(clipping)
+                            .build()
+                        EditedMediaItem.Builder(mediaItem).build()
+                    }
+                    val sequence = EditedMediaItemSequence.Builder(editedItems).build()
+                    val compositionToExport = Composition.Builder(sequence).build()
 
                     val transformer = Transformer.Builder(this)
                         .addListener(object : Transformer.Listener {
@@ -122,7 +131,7 @@ class MainActivity : FlutterActivity() {
                         })
                         .build()
 
-                    transformer.start(editedItem, outputPath)
+                    transformer.start(compositionToExport, outputPath)
                 } catch (error: Exception) {
                     result.error("EXPORT_FAILED", error.message, null)
                 }
