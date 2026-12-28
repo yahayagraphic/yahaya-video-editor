@@ -678,13 +678,18 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
       final output = File(
         '${directory.path}/Yahaya_Export_${DateTime.now().millisecondsSinceEpoch}.mp4',
       );
+      final exportClips = clips
+          .map((clip) => {
+                'startMs': clip.start.inMilliseconds,
+                'endMs': clip.end.inMilliseconds,
+              })
+          .toList();
       final savedPath = await exportChannel.invokeMethod<String>(
         'exportTrimmedVideo',
         {
           'inputPath': path,
           'outputPath': output.path,
-          'startMs': trimStart.inMilliseconds,
-          'endMs': effectiveEnd.inMilliseconds,
+          'clips': exportClips,
         },
       );
       if (!mounted) return;
