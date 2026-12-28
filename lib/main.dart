@@ -347,6 +347,11 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
   String? audioPath;
   String audioName = 'No audio selected';
   String overlayText = '';
+  String? overlayImagePath;
+  String? overlayGraphic;
+  String overlayGraphicType = 'sticker';
+  double selectedAspectRatio = 0;
+  String selectedAspectName = 'Original';
   double overlayFontSize = 28;
   Color overlayTextColor = Colors.white;
   String? sourcePath;
@@ -531,6 +536,91 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
         ),
       ),
     );
+  }
+
+  Future<void> addOverlayImage() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image, allowMultiple: false);
+    if (result == null || result.files.single.path == null) return;
+    setState(() {
+      overlayImagePath = result.files.single.path!;
+      overlayGraphic = null;
+    });
+    showMessage('An saka hoton a preview. Za a ƙara haɗa shi cikin export a mataki na gaba.');
+  }
+
+  Future<void> chooseGraphic(String type) async {
+    final options = type == 'sticker'
+      ? <String>['❤️','🔥','⭐','😂','👏','🎉','💯','✨','🌟','👍','😍','🎯']
+      : type == 'shape'
+        ? <String>['circle','square','star','arrow','heart']
+        : <String>['Instagram','Facebook','TikTok','YouTube','WhatsApp','X'];
+    final chosen = await showModalBottomSheet<String>(
+      context: context, backgroundColor: const Color(0xFF111A2B),
+      builder: (sheet) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(type == 'sticker' ? 'Choose sticker'
+              : type == 'shape' ? 'Choose shape' : 'Social media icon',
+              style: const TextStyle(color: Colors.white, fontSize: 18,
+                fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            Wrap(spacing: 10, runSpacing: 10, children: options.map((item) =>
+              InkWell(onTap: () => Navigator.pop(sheet, item),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                  decoration: BoxDecoration(color: const Color(0xFF1C2B45),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF405575))),
+                  child: Text(item, style: const TextStyle(color: Colors.white,
+                    fontSize: 17, fontWeight: FontWeight.w700)),
+                ))).toList()),
+          ]),
+      )),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      overlayGraphic = chosen;
+      overlayGraphicType = type;
+      overlayImagePath = null;
+    });
+    showMessage('An saka $chosen a preview. Za a haɗa graphic cikin export a mataki na gaba.');
+  }
+
+  Future<void> chooseAspectRatio() async {
+    const presets = <String, double>{
+      'Original': 0, '9:16 Reels / TikTok / Status': 9/16,
+      '16:9 YouTube': 16/9, '1:1 Square': 1,
+      '4:5 Instagram portrait': 4/5, '5:4 Landscape': 5/4,
+      '4:3 Classic': 4/3, '3:4 Portrait': 3/4,
+      '2:3 Poster': 2/3, '3:2 Photo': 3/2, '21:9 Cinema': 21/9,
+    };
+    final chosen = await showModalBottomSheet<String>(
+      context: context, backgroundColor: const Color(0xFF111A2B),
+      builder: (sheet) => SafeArea(child: ListView(
+        shrinkWrap: true, padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Video size / aspect ratio',
+            style: TextStyle(color: Colors.white, fontSize: 18,
+              fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          ...presets.entries.map((entry) => ListTile(
+            dense: true, title: Text(entry.key,
+              style: const TextStyle(color: Colors.white)),
+            trailing: selectedAspectName == entry.key
+              ? const Icon(Icons.check_circle, color: Color(0xFF60A5FA)) : null,
+            onTap: () => Navigator.pop(sheet, entry.key),
+          )),
+        ],
+      )),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      selectedAspectName = chosen;
+      selectedAspectRatio = presets[chosen]!;
+    });
+    showMessage('An zaɓi $chosen. Wannan zaɓin yana canza preview; fitar da crop ɗin yana cikin mataki na gaba.');
   }
 
   Future<void> importVideo() async {
@@ -844,6 +934,14 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                     const Expanded(child: Text('Preview',
                       style: TextStyle(color: white, fontSize: 14,
                           fontWeight: FontWeight.w800))),
+                    TextButton.icon(
+                      onPressed: chooseAspectRatio,
+                      icon: const Icon(Icons.aspect_ratio_rounded, size: 16),
+                      label: Text(selectedAspectName == 'Original'
+                        ? 'Size' : selectedAspectName.split(' ').first),
+                      style: TextButton.styleFrom(foregroundColor: blueLight,
+                        padding: const EdgeInsets.symmetric(horizontal: 7)),
+                    ),
                     Text(ready ? 'PROJECT OPEN' : 'NEW PROJECT',
                       style: const TextStyle(color: blueLight, fontSize: 9,
                           fontWeight: FontWeight.w900, letterSpacing: 1)),
@@ -859,8 +957,40 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                     child: ready
                       ? Stack(alignment: Alignment.center, children: [
                           Center(child: AspectRatio(
-                            aspectRatio: current.value.aspectRatio,
-                            child: VideoPlayer(current))),
+                            aspectRatio: selectedAspectRatio == 0
+                              ? current.value.aspectRatio : selectedAspectRatio,
+                            child: FittedBox(
+                              fit: BoxFit.cover,
+                              child: SizedBox(
+                                width: current.value.size.width,
+                                height: current.value.size.height,
+                                child: VideoPlayer(current),
+                              ),
+                            ),
+                          )),
+                          if (overlayImagePath != null)
+                            Positioned(right: 18, top: 18,
+                              child: Image.file(File(overlayImagePath!),
+                                width: 78, height: 78, fit: BoxFit.contain)),
+                          if (overlayGraphic != null)
+                            Positioned(right: 22, top: 22,
+                              child: overlayGraphicType == 'shape'
+                                ? Icon(
+                                    overlayGraphic == 'circle' ? Icons.circle
+                                      : overlayGraphic == 'square' ? Icons.square
+                                      : overlayGraphic == 'star' ? Icons.star
+                                      : overlayGraphic == 'arrow' ? Icons.arrow_forward
+                                      : Icons.favorite,
+                                    size: 56, color: const Color(0xFF60A5FA))
+                                : Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black45,
+                                      borderRadius: BorderRadius.circular(12)),
+                                    child: Text(overlayGraphic!,
+                                      style: const TextStyle(fontSize: 38,
+                                        color: Colors.white)))),
+
                           if (overlayText.isNotEmpty)
                             Positioned(
                               left: 16,
@@ -1074,7 +1204,7 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                 _bottomTool(Icons.auto_awesome_rounded, 'Effects',
                   () => showMessage('Effects za zo a mataki na gaba.'), blueLight),
                 _bottomTool(Icons.layers_rounded, 'Overlay',
-                  () => showMessage('Overlay track na kan ginawa.'), blueLight),
+                  () => showOverlayMenu(), blueLight),
                 _bottomTool(Icons.closed_caption_rounded, 'Captions',
                   () => showMessage('Auto captions na kan ginawa.'), blueLight),
                 _bottomTool(Icons.tune_rounded, 'Filters',
@@ -1088,6 +1218,36 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
         ]),
       ),
     );
+  }
+
+  Future<void> showOverlayMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context, backgroundColor: const Color(0xFF111A2B),
+      builder: (sheet) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Add to video', style: TextStyle(color: Colors.white,
+            fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          ListTile(leading: const Icon(Icons.image_outlined, color: Colors.white),
+            title: const Text('Add image', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.pop(sheet, 'image')),
+          ListTile(leading: const Icon(Icons.emoji_emotions_outlined, color: Colors.white),
+            title: const Text('Stickers', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.pop(sheet, 'sticker')),
+          ListTile(leading: const Icon(Icons.category_outlined, color: Colors.white),
+            title: const Text('Shapes', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.pop(sheet, 'shape')),
+          ListTile(leading: const Icon(Icons.share_outlined, color: Colors.white),
+            title: const Text('Social media icons', style: TextStyle(color: Colors.white)),
+            onTap: () => Navigator.pop(sheet, 'social')),
+        ]),
+      )),
+    );
+    if (choice == 'image') await addOverlayImage();
+    if (choice == 'sticker' || choice == 'shape' || choice == 'social') {
+      await chooseGraphic(choice!);
+    }
   }
 
   Widget _bottomTool(IconData icon, String label, VoidCallback? onTap,
