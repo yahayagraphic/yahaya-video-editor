@@ -815,34 +815,6 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
     const muted = Color(0xFF9BAAC4);
     const white = Color(0xFFF8FAFF);
 
-    Widget action(IconData icon, String label, VoidCallback? onTap) =>
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 66,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 43,
-                  height: 43,
-                  decoration: BoxDecoration(
-                    color: panel2,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF293956)),
-                  ),
-                  child: Icon(icon, color: white, size: 21),
-                ),
-                const SizedBox(height: 6),
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: white, fontSize: 10,
-                        fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-        );
-
     Future<void> showSpeedOptions() async {
       final chosen = await showModalBottomSheet<double>(
         context: context,
