@@ -87,6 +87,12 @@ class MainActivity : FlutterActivity() {
                 val outputPath = call.argument<String>("outputPath")
                 val rawClips = call.argument<List<Map<String, Number>>>("clips")
                 val quality = call.argument<String>("quality") ?: "hd"
+                val overlayImagePath = call.argument<String>("overlayImagePath")
+                val overlayGraphic = call.argument<String>("overlayGraphic")
+                val overlayGraphicType = call.argument<String>("overlayGraphicType") ?: "sticker"
+                val overlayX = (call.argument<Double>("overlayX") ?: 0.68).toFloat()
+                val overlayY = (call.argument<Double>("overlayY") ?: 0.12).toFloat()
+                val overlayScale = (call.argument<Double>("overlayScale") ?: 1.0).toFloat()
                 val (targetHeight, targetBitrate) = when (quality) {
                     "sd" -> 480 to 1_800_000
                     "fhd" -> 1080 to 8_000_000
@@ -126,7 +132,72 @@ class MainActivity : FlutterActivity() {
                             .build()
                     }
                     val sequence = EditedMediaItemSequence.Builder(editedItems).build()
-                    val compositionToExport = Composition.Builder(sequence).build()
+                    val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+                    if (targetHeight > 0) videoEffects.add(Presentation.createForHeight(targetHeight))
+                    val overlayBitmap = when {
+                        !overlayImagePath.isNullOrBlank() && File(overlayImagePath).exists() ->
+                            android.graphics.BitmapFactory.decodeFile(overlayImagePath)
+                        !overlayGraphic.isNullOrBlank() -> {
+                            val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+                            val canvas = Canvas(bitmap)
+                            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                textAlign = Paint.Align.CENTER
+                                textSize = 300f
+                                color = Color.WHITE
+                                typeface = Typeface.DEFAULT_BOLD
+                            }
+                            if (overlayGraphicType == "shape") {
+                                paint.color = Color.rgb(37, 99, 235)
+                                val rect = RectF(70f, 70f, 442f, 442f)
+                                when (overlayGraphic) {
+                                    "circle" -> canvas.drawOval(rect, paint)
+                                    "square" -> canvas.drawRoundRect(rect, 35f, 35f, paint)
+                                    "star" -> {
+                                        val path = android.graphics.Path()
+                                        for (i in 0 until 10) {
+                                            val angle = Math.PI * i / 5 - Math.PI / 2
+                                            val radius = if (i % 2 == 0) 190.0 else 85.0
+                                            val x = (256 + radius * kotlin.math.cos(angle)).toFloat()
+                                            val y = (256 + radius * kotlin.math.sin(angle)).toFloat()
+                                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                        }
+                                        path.close()
+                                        canvas.drawPath(path, paint)
+                                    }
+                                    "arrow" -> {
+                                        paint.strokeWidth = 48f
+                                        paint.strokeCap = Paint.Cap.ROUND
+                                        canvas.drawLine(90f, 256f, 400f, 256f, paint)
+                                        canvas.drawLine(285f, 130f, 410f, 256f, paint)
+                                        canvas.drawLine(285f, 382f, 410f, 256f, paint)
+                                    }
+                                    else -> canvas.drawText("♥", 256f, 360f, paint)
+                                }
+                            } else {
+                                canvas.drawText(overlayGraphic, 256f, 355f, paint)
+                            }
+                            bitmap
+                        }
+                        else -> null
+                    }
+                    if (overlayBitmap != null) {
+                        val settings = StaticOverlaySettings.Builder()
+                            .setBackgroundFrameAnchor(
+                                (overlayX * 2f - 1f).coerceIn(-1f, 1f),
+                                (1f - overlayY * 2f).coerceIn(-1f, 1f))
+                            .setOverlayFrameAnchor(0f, 0f)
+                            .setScale(overlayScale, overlayScale)
+                            .build()
+                        val bitmapOverlay = BitmapOverlay.createStaticBitmapOverlay(overlayBitmap, settings)
+                        videoEffects.add(OverlayEffect(listOf(bitmapOverlay)))
+                    }
+                    val finalItems = editedItems.map { item ->
+                        EditedMediaItem.Builder(item.mediaItem)
+                            .setEffects(Effects(emptyList(), videoEffects))
+                            .build()
+                    }
+                    val finalSequence = EditedMediaItemSequence.Builder(finalItems).build()
+                    val compositionToExport = Composition.Builder(finalSequence).build()
 
                     val encoderFactory = DefaultEncoderFactory.Builder(this)
                         .setRequestedVideoEncoderSettings(
