@@ -933,7 +933,7 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                   ]),
                   const SizedBox(height: 10),
                   Container(
-                    height: 255,
+                    height: 285,
                     decoration: BoxDecoration(
                       color: const Color(0xFF020617),
                       borderRadius: BorderRadius.circular(15),
@@ -1102,101 +1102,186 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                     ]),
                     const SizedBox(height: 8),
                     Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
                       decoration: BoxDecoration(
-                        color: panel, borderRadius: BorderRadius.circular(13),
+                        color: panel,
+                        borderRadius: BorderRadius.circular(13),
                         border: Border.all(color: const Color(0xFF263650))),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            const Text('TIMELINE',
-                              style: TextStyle(color: white, fontSize: 11,
-                                fontWeight: FontWeight.w900, letterSpacing: 1)),
-                            const Spacer(),
-                            Text('${timeLabel(current.value.position)}  /  ${timeLabel(current.value.duration)}',
-                              style: const TextStyle(color: blueLight, fontSize: 10,
-                                fontWeight: FontWeight.w700)),
-                          ]),
-                          const SizedBox(height: 12),
-                          SizedBox(height: 22,
-                            child: Row(children: List.generate(7, (i) =>
-                              Expanded(child: Text(
-                                timeLabel(Duration(milliseconds:
-                                  (current.value.duration.inMilliseconds * i / 6).round())),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: muted, fontSize: 8)))))),
-                          // Main video track: clips can be selected, split, deleted and reordered.
-                          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                            const SizedBox(width: 34, child: Icon(Icons.movie_rounded,
-                              color: blueLight, size: 19)),
-                            Expanded(child: SizedBox(height: 66,
-                              child: Stack(alignment: Alignment.center, children: [
-                                ListView.builder(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: clips.length,
-                                  itemBuilder: (context, i) => GestureDetector(
-                                    onTap: () => selectClip(i),
-                                    child: Container(
-                                      width: (clips[i].length.inSeconds * 13.0).clamp(82.0, 190.0),
-                                      margin: const EdgeInsets.only(right: 3),
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(colors: i == selectedClip
-                                          ? const [Color(0xFF1746B8), Color(0xFF2563EB)]
-                                          : const [Color(0xFF263956), Color(0xFF344968)]),
-                                        borderRadius: BorderRadius.circular(7),
-                                        border: Border.all(
-                                          color: i == selectedClip ? blueLight : const Color(0xFF526784),
-                                          width: i == selectedClip ? 2 : 1)),
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(Icons.movie_filter_rounded,
-                                            color: Color(0xFFBFD7FF), size: 20),
-                                          const SizedBox(height: 3),
-                                          Text('Clip ${i + 1}  •  ${timeLabel(clips[i].length)}',
-                                            style: const TextStyle(color: white,
-                                              fontSize: 9, fontWeight: FontWeight.w800)),
-                                        ],
-                                      ),
+                      child: LayoutBuilder(builder: (context, timelineBox) {
+                        final viewportWidth = timelineBox.maxWidth - 42;
+                        final durationMs = current.value.duration.inMilliseconds
+                            .clamp(1, 86400000);
+                        final calculatedWidth = durationMs / 1000 * 34.0;
+                        final timelineWidth = calculatedWidth < viewportWidth
+                            ? viewportWidth : calculatedWidth;
+                        final playheadX = (current.value.position.inMilliseconds /
+                            durationMs * timelineWidth).clamp(0.0, timelineWidth);
+                        final tickCount = (current.value.duration.inSeconds / 4)
+                            .ceil().clamp(1, 80);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const Text('TIMELINE',
+                                style: TextStyle(color: white, fontSize: 11,
+                                  fontWeight: FontWeight.w900, letterSpacing: 1)),
+                              const Spacer(),
+                              Text(timeLabel(current.value.position) + ' / ' +
+                                  timeLabel(current.value.duration),
+                                style: const TextStyle(color: blueLight,
+                                  fontSize: 10, fontWeight: FontWeight.w700)),
+                            ]),
+                            const SizedBox(height: 10),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: SizedBox(
+                                width: timelineWidth,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(height: 22,
+                                      child: Stack(children: [
+                                        for (int i = 0; i <= tickCount; i++)
+                                          Positioned(
+                                            left: i / tickCount * (timelineWidth - 25),
+                                            top: 0,
+                                            child: Text(
+                                              timeLabel(Duration(
+                                                milliseconds: (durationMs * i /
+                                                  tickCount).round())),
+                                              style: const TextStyle(
+                                                color: muted, fontSize: 8)),
+                                          ),
+                                      ]),
                                     ),
-                                  ),
+                                    Stack(children: [
+                                      Column(children: [
+                                        SizedBox(height: 62,
+                                          child: Row(children: [
+                                            for (int i = 0; i < clips.length; i++)
+                                              GestureDetector(
+                                                onTap: () => selectClip(i),
+                                                child: Container(
+                                                  width: (clips[i].length.inMilliseconds /
+                                                    1000 * 34.0).clamp(74.0, timelineWidth),
+                                                  margin: const EdgeInsets.only(right: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: i == selectedClip
+                                                      ? const Color(0xFF2459C7)
+                                                      : const Color(0xFF263956),
+                                                    border: Border.all(
+                                                      color: i == selectedClip
+                                                        ? blueLight
+                                                        : const Color(0xFF405575),
+                                                      width: i == selectedClip ? 2 : 1),
+                                                    borderRadius: BorderRadius.circular(6)),
+                                                  child: Stack(children: [
+                                                    Positioned.fill(
+                                                      child: Row(children: [
+                                                        for (int frame = 0; frame < 5; frame++)
+                                                          Expanded(child: Container(
+                                                            margin: const EdgeInsets.all(2),
+                                                            decoration: BoxDecoration(
+                                                              color: frame.isEven
+                                                                ? const Color(0xFF4773B7)
+                                                                : const Color(0xFF36588F),
+                                                              borderRadius: BorderRadius.circular(3)),
+                                                            child: const Icon(
+                                                              Icons.movie_outlined,
+                                                              size: 13,
+                                                              color: Color(0xFFBFD7FF)),
+                                                          )),
+                                                      ]),
+                                                    ),
+                                                    Align(alignment: Alignment.bottomCenter,
+                                                      child: Container(
+                                                        width: double.infinity,
+                                                        padding: const EdgeInsets.symmetric(
+                                                          vertical: 3, horizontal: 4),
+                                                        color: const Color(0x99081425),
+                                                        child: Text('Clip ${i + 1}  •  ${timeLabel(clips[i].length)}',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: const TextStyle(
+                                                            color: white, fontSize: 8,
+                                                            fontWeight: FontWeight.w800)),
+                                                      )),
+                                                  ]),
+                                                ),
+                                              ),
+                                            GestureDetector(
+                                              onTap: importVideo,
+                                              child: Container(
+                                                width: 40, height: 48,
+                                                margin: const EdgeInsets.only(left: 5),
+                                                decoration: BoxDecoration(
+                                                  color: panel2,
+                                                  borderRadius: BorderRadius.circular(7),
+                                                  border: Border.all(color: blueLight)),
+                                                child: const Icon(Icons.add,
+                                                  color: white, size: 20),
+                                              ),
+                                            ),
+                                          ]),
+                                        ),
+                                        const SizedBox(height: 7),
+                                        _trackRow(Icons.music_note_rounded, 'Audio',
+                                          audioPath == null ? '＋ Add audio' : audioName,
+                                          muted, panel2),
+                                        const SizedBox(height: 6),
+                                        _trackRow(Icons.text_fields_rounded, 'Text',
+                                          overlayText.isEmpty ? '＋ Add text' : overlayText,
+                                          muted, panel2),
+                                        const SizedBox(height: 6),
+                                        _trackRow(Icons.layers_rounded, 'Overlay',
+                                          overlayImagePath != null ? 'Image overlay'
+                                            : overlayGraphic ?? '＋ Add overlay',
+                                          muted, panel2),
+                                      ]),
+                                      Positioned(
+                                        left: playheadX,
+                                        top: 0,
+                                        bottom: 0,
+                                        child: IgnorePointer(
+                                          child: Container(
+                                            width: 2,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFD166),
+                                              boxShadow: const [
+                                                BoxShadow(color: Color(0x66FFD166),
+                                                  blurRadius: 4, spreadRadius: 1),
+                                              ]),
+                                          ),
+                                        ),
+                                      ),
+                                    ]),
+                                  ],
                                 ),
-                                IgnorePointer(child: Container(width: 2, height: 66,
-                                  color: const Color(0xFFFFD166))),
-                              ]),
-                            )),
-                          ]),
-                          const SizedBox(height: 8),
-                          _trackRow(Icons.music_note_rounded, 'Audio track',
-                            audioPath == null ? '＋ Add audio' : audioName, muted, panel2),
-                          const SizedBox(height: 6),
-                          InkWell(
-                            onTap: editTextOverlay,
-                            borderRadius: BorderRadius.circular(7),
-                            child: _trackRow(Icons.text_fields_rounded, 'Text track',
-                              overlayText.isEmpty ? '＋ Add text' : overlayText,
-                              muted, panel2),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(children: [
-                            Expanded(child: OutlinedButton.icon(
-                              onPressed: splitClip,
-                              icon: const Icon(Icons.content_cut_rounded, size: 15),
-                              label: const Text('Split'))),
-                            const SizedBox(width: 6),
-                            Expanded(child: OutlinedButton.icon(
-                              onPressed: deleteClip,
-                              icon: const Icon(Icons.delete_outline_rounded, size: 15),
-                              label: const Text('Delete'))),
-                            const SizedBox(width: 6),
-                            IconButton(onPressed: () => moveClip(-1),
-                              tooltip: 'Move clip left',
-                              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16)),
-                            IconButton(onPressed: () => moveClip(1),
-                              tooltip: 'Move clip right',
-                              icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16)),
-                          ]),
-                        ]),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Expanded(child: OutlinedButton.icon(
+                                onPressed: splitClip,
+                                icon: const Icon(Icons.content_cut_rounded, size: 15),
+                                label: const Text('Split'))),
+                              const SizedBox(width: 6),
+                              Expanded(child: OutlinedButton.icon(
+                                onPressed: deleteClip,
+                                icon: const Icon(Icons.delete_outline_rounded, size: 15),
+                                label: const Text('Delete'))),
+                              const SizedBox(width: 6),
+                              IconButton(onPressed: () => moveClip(-1),
+                                tooltip: 'Move clip left',
+                                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16)),
+                              IconButton(onPressed: () => moveClip(1),
+                                tooltip: 'Move clip right',
+                                icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16)),
+                            ]),
+                          ],
+                        );
+                      }),
                     ),
                   ],
                 ]),
