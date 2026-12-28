@@ -196,18 +196,134 @@ class _EditorHomeState extends State<EditorHome> {
   ]);
 
   Widget _other() {
-    final labels = ['Templates', 'AI Lab', 'Library', 'My account'];
-    final icons = [Icons.dashboard_rounded, Icons.auto_awesome_rounded,
-      Icons.folder_rounded, Icons.person_rounded];
-    return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icons[tab - 1], color: blue, size: 48),
-      const SizedBox(height: 12),
-      Text(labels[tab - 1], style: const TextStyle(
-        color: ink, fontSize: 20, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 6),
-      const Text('This section is being prepared.',
-        style: TextStyle(color: Color(0xFF78869D))),
-    ]));
+    final blue = const Color(0xFF2563EB);
+    final ink = const Color(0xFF101828);
+    final muted = const Color(0xFF78869D);
+    final headings = ['Templates', 'AI Lab', 'Library', 'My account'];
+    final descriptions = [
+      'Choose a starting point for your next video.',
+      'Creative tools planned for the editing studio.',
+      'Your exported videos and saved projects.',
+      'About this app and its creator.',
+    ];
+
+    Widget sectionCard(IconData icon, String title, String subtitle,
+        {VoidCallback? onTap, String tag = 'PLANNED'}) =>
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE4EAF5)),
+          ),
+          child: Row(children: [
+            Container(width: 44, height: 44,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1746B8), Color(0xFF60A5FA)]),
+                borderRadius: BorderRadius.circular(13)),
+              child: Icon(icon, color: Colors.white, size: 22)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(
+                  color: ink, fontSize: 13, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(subtitle, style: TextStyle(
+                  color: muted, fontSize: 10)),
+              ],
+            )),
+            Text(tag, style: TextStyle(
+              color: blue, fontSize: 8, fontWeight: FontWeight.w900)),
+          ]),
+        ),
+      );
+
+    List<Widget> content;
+    if (tab == 1) {
+      content = [
+        sectionCard(Icons.add_circle_outline, 'Start from blank',
+          'Open the editor and import your own video.',
+          onTap: openEditor, tag: 'AVAILABLE'),
+        sectionCard(Icons.smartphone_rounded, 'Vertical video 9:16',
+          'A starting format for Reels, Shorts and Status.',
+          onTap: openEditor, tag: 'BASIC'),
+        sectionCard(Icons.tv_rounded, 'Landscape video 16:9',
+          'A starting format for standard YouTube videos.',
+          onTap: openEditor, tag: 'BASIC'),
+        sectionCard(Icons.crop_square_rounded, 'Square video 1:1',
+          'A starting format for square social posts.',
+          onTap: openEditor, tag: 'BASIC'),
+        const SizedBox(height: 8),
+        const Text('Note: These are quick-start choices. Ready-made visual templates and automatic aspect-ratio presets are still being developed.',
+          style: TextStyle(color: Color(0xFF78869D), fontSize: 11)),
+      ];
+    } else if (tab == 2) {
+      content = [
+        sectionCard(Icons.closed_caption_rounded, 'Auto captions',
+          'Generate subtitles from spoken audio.'),
+        sectionCard(Icons.auto_awesome_rounded, 'AI video tools',
+          'Smart editing and enhancement tools.'),
+        sectionCard(Icons.record_voice_over_rounded, 'AI voice',
+          'Create voiceovers from text.'),
+        sectionCard(Icons.person_remove_alt_1_rounded, 'Background removal',
+          'Separate a subject from its background.'),
+        const SizedBox(height: 8),
+        const Text('AI features are not active yet. The first version is being built around free, on-device editing wherever practical; online AI services may need hosting or usage costs.',
+          style: TextStyle(color: Color(0xFF78869D), fontSize: 11)),
+      ];
+    } else if (tab == 3) {
+      content = [
+        sectionCard(Icons.video_file_rounded, 'Open a video to edit',
+          'Choose a video from your phone and start a project.',
+          onTap: openEditor, tag: 'AVAILABLE'),
+        sectionCard(Icons.folder_open_rounded, 'Saved projects',
+          'Project saving and automatic recent-project history are being developed.'),
+        sectionCard(Icons.file_download_done_rounded, 'Exports',
+          'Exported videos are currently saved inside the app storage.'),
+        const SizedBox(height: 8),
+        const Text('The Library will become a central place for projects, imported media and exported videos.',
+          style: TextStyle(color: Color(0xFF78869D), fontSize: 11)),
+      ];
+    } else {
+      content = [
+        sectionCard(Icons.info_outline_rounded, 'About YAHAYA VIDEO EDITOR',
+          'Version 0.3 • Made by YAHAYA GRAPHICS.', tag: 'APP'),
+        sectionCard(Icons.palette_outlined, 'Appearance',
+          'Blue gradient and white visual identity.', tag: 'ACTIVE'),
+        sectionCard(Icons.admin_panel_settings_outlined, 'Admin dashboard',
+          'A secure owner dashboard will be added after account and server setup.'),
+        const SizedBox(height: 8),
+        const Text('The app is being developed as a free basic editor. Admin controls will not expose private user media or account data.',
+          style: TextStyle(color: Color(0xFF78869D), fontSize: 11)),
+      ];
+    }
+
+    return CustomScrollView(slivers: [
+      SliverToBoxAdapter(child: Padding(
+        padding: const EdgeInsets.fromLTRB(19, 22, 19, 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(headings[tab - 1], style: const TextStyle(
+            color: ink, fontSize: 23, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(descriptions[tab - 1], style: TextStyle(
+            color: muted, fontSize: 12)),
+        ]),
+      )),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(17, 0, 17, 26),
+        sliver: SliverList(delegate: SliverChildListDelegate(
+          content.map((item) => Padding(
+            padding: const EdgeInsets.only(bottom: 11),
+            child: item,
+          )).toList(),
+        )),
+      ),
+    ]);
   }
 }
 
