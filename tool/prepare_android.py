@@ -54,9 +54,14 @@ main_activity.write_text(r"""package com.example.yahaya_video_editor
 
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.VideoEncoderSettings
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
@@ -65,6 +70,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
+@UnstableApi
 class MainActivity : FlutterActivity() {
     private val channelName = "yahaya.video/export"
 
@@ -80,6 +86,13 @@ class MainActivity : FlutterActivity() {
                 val inputPath = call.argument<String>("inputPath")
                 val outputPath = call.argument<String>("outputPath")
                 val rawClips = call.argument<List<Map<String, Number>>>("clips")
+                val quality = call.argument<String>("quality") ?: "hd"
+                val (targetHeight, targetBitrate) = when (quality) {
+                    "sd" -> 480 to 1_800_000
+                    "fhd" -> 1080 to 8_000_000
+                    "high" -> 0 to 14_000_000
+                    else -> 720 to 4_500_000
+                }
                 val clipRanges = rawClips?.mapNotNull { clip ->
                     val start = clip["startMs"]?.toLong()
                     val end = clip["endMs"]?.toLong()
@@ -103,12 +116,27 @@ class MainActivity : FlutterActivity() {
                             .setUri(Uri.fromFile(File(inputPath)))
                             .setClippingConfiguration(clipping)
                             .build()
-                        EditedMediaItem.Builder(mediaItem).build()
+                        val videoEffects = if (targetHeight > 0) {
+                            listOf(Presentation.createForHeight(targetHeight))
+                        } else {
+                            emptyList()
+                        }
+                        EditedMediaItem.Builder(mediaItem)
+                            .setEffects(Effects(emptyList(), videoEffects))
+                            .build()
                     }
                     val sequence = EditedMediaItemSequence.Builder(editedItems).build()
                     val compositionToExport = Composition.Builder(sequence).build()
 
+                    val encoderFactory = DefaultEncoderFactory.Builder(this)
+                        .setRequestedVideoEncoderSettings(
+                            VideoEncoderSettings.Builder()
+                                .setBitrate(targetBitrate)
+                                .build()
+                        )
+                        .build()
                     val transformer = Transformer.Builder(this)
+                        .setEncoderFactory(encoderFactory)
                         .addListener(object : Transformer.Listener {
                             override fun onCompleted(
                                 composition: Composition,
