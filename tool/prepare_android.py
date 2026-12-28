@@ -146,7 +146,47 @@ class MainActivity : FlutterActivity() {
                                 color = Color.WHITE
                                 typeface = Typeface.DEFAULT_BOLD
                             }
-                            if (overlayGraphicType == "shape") {
+                            if (overlayGraphicType == "social") {
+                                paint.color = Color.WHITE
+                                paint.style = Paint.Style.STROKE
+                                paint.strokeWidth = 28f
+                                when (overlayGraphic) {
+                                    "Instagram" -> {
+                                        canvas.drawRoundRect(RectF(80f, 80f, 432f, 432f), 90f, 90f, paint)
+                                        canvas.drawCircle(256f, 256f, 86f, paint)
+                                        paint.style = Paint.Style.FILL
+                                        canvas.drawCircle(365f, 145f, 22f, paint)
+                                    }
+                                    "Facebook" -> {
+                                        paint.style = Paint.Style.FILL
+                                        paint.textSize = 390f
+                                        canvas.drawText("f", 256f, 390f, paint)
+                                    }
+                                    "TikTok" -> {
+                                        paint.style = Paint.Style.FILL
+                                        paint.textSize = 300f
+                                        canvas.drawText("♪", 256f, 360f, paint)
+                                    }
+                                    "YouTube" -> {
+                                        paint.style = Paint.Style.FILL
+                                        canvas.drawRoundRect(RectF(55f, 125f, 457f, 387f), 85f, 85f, paint)
+                                        paint.color = Color.rgb(37, 99, 235)
+                                        val play = android.graphics.Path().apply { moveTo(220f, 190f); lineTo(220f, 322f); lineTo(335f, 256f); close() }
+                                        canvas.drawPath(play, paint)
+                                    }
+                                    "WhatsApp" -> {
+                                        canvas.drawCircle(256f, 240f, 175f, paint)
+                                        paint.style = Paint.Style.FILL
+                                        paint.textSize = 220f
+                                        canvas.drawText("☎", 256f, 320f, paint)
+                                    }
+                                    else -> {
+                                        paint.style = Paint.Style.FILL
+                                        paint.textSize = 280f
+                                        canvas.drawText("X", 256f, 355f, paint)
+                                    }
+                                }
+                            } else if (overlayGraphicType == "shape") {
                                 paint.color = Color.rgb(37, 99, 235)
                                 val rect = RectF(70f, 70f, 442f, 442f)
                                 when (overlayGraphic) {
