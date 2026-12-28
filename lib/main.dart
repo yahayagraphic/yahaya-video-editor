@@ -350,6 +350,9 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
   String? overlayImagePath;
   String? overlayGraphic;
   String overlayGraphicType = 'sticker';
+  Offset overlayPosition = const Offset(0.68, 0.12);
+  double overlayScale = 1.0;
+  double gestureStartScale = 1.0;
   double selectedAspectRatio = 0;
   String selectedAspectName = 'Original';
   double overlayFontSize = 28;
@@ -545,6 +548,8 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
     setState(() {
       overlayImagePath = result.files.single.path!;
       overlayGraphic = null;
+      overlayPosition = const Offset(0.68, 0.12);
+      overlayScale = 1.0;
     });
     showMessage('An saka hoton a preview. Za a ƙara haɗa shi cikin export a mataki na gaba.');
   }
@@ -584,6 +589,8 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
       overlayGraphic = chosen;
       overlayGraphicType = type;
       overlayImagePath = null;
+      overlayPosition = const Offset(0.68, 0.12);
+      overlayScale = 1.0;
     });
     showMessage('An saka $chosen a preview. Za a haɗa graphic cikin export a mataki na gaba.');
   }
@@ -927,7 +934,10 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                       border: Border.all(color: const Color(0xFF263650))),
                     clipBehavior: Clip.antiAlias,
                     child: ready
-                      ? Stack(alignment: Alignment.center, children: [
+                      ? LayoutBuilder(builder: (context, previewConstraints) {
+                          final previewWidth = previewConstraints.maxWidth;
+                          final previewHeight = previewConstraints.maxHeight;
+                          return Stack(alignment: Alignment.center, children: [
                           Center(child: AspectRatio(
                             aspectRatio: selectedAspectRatio == 0
                               ? current.value.aspectRatio : selectedAspectRatio,
@@ -940,29 +950,52 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                               ),
                             ),
                           )),
-                          if (overlayImagePath != null)
-                            Positioned(right: 18, top: 18,
-                              child: Image.file(File(overlayImagePath!),
-                                width: 78, height: 78, fit: BoxFit.contain)),
-                          if (overlayGraphic != null)
-                            Positioned(right: 22, top: 22,
-                              child: overlayGraphicType == 'shape'
-                                ? Icon(
-                                    overlayGraphic == 'circle' ? Icons.circle
-                                      : overlayGraphic == 'square' ? Icons.square
-                                      : overlayGraphic == 'star' ? Icons.star
-                                      : overlayGraphic == 'arrow' ? Icons.arrow_forward
-                                      : Icons.favorite,
-                                    size: 56, color: const Color(0xFF60A5FA))
-                                : Container(
-                                    padding: const EdgeInsets.all(8),
+                          if (overlayImagePath != null || overlayGraphic != null)
+                            Positioned(
+                              left: (overlayPosition.dx * previewWidth).clamp(0.0, previewWidth - 72),
+                              top: (overlayPosition.dy * previewHeight).clamp(0.0, previewHeight - 72),
+                              child: GestureDetector(
+                                onScaleStart: (_) => gestureStartScale = overlayScale,
+                                onScaleUpdate: (details) {
+                                  setState(() {
+                                    overlayPosition = Offset(
+                                      (overlayPosition.dx + details.focalPointDelta.dx / previewWidth).clamp(0.0, 0.88),
+                                      (overlayPosition.dy + details.focalPointDelta.dy / previewHeight).clamp(0.0, 0.88),
+                                    );
+                                    overlayScale = (gestureStartScale * details.scale).clamp(0.35, 3.0);
+                                  });
+                                },
+                                child: Transform.scale(
+                                  scale: overlayScale,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
                                     decoration: BoxDecoration(
-                                      color: Colors.black45,
-                                      borderRadius: BorderRadius.circular(12)),
-                                    child: Text(overlayGraphic!,
-                                      style: const TextStyle(fontSize: 38,
-                                        color: Colors.white)))),
-
+                                      border: Border.all(color: const Color(0xFF60A5FA), width: 1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: overlayImagePath != null
+                                      ? Image.file(File(overlayImagePath!),
+                                          width: 76, height: 76, fit: BoxFit.contain)
+                                      : overlayGraphicType == 'shape'
+                                        ? Icon(
+                                            overlayGraphic == 'circle' ? Icons.circle
+                                              : overlayGraphic == 'square' ? Icons.square
+                                              : overlayGraphic == 'star' ? Icons.star
+                                              : overlayGraphic == 'arrow' ? Icons.arrow_forward
+                                              : Icons.favorite,
+                                            size: 56, color: const Color(0xFF60A5FA))
+                                        : Container(
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black45,
+                                              borderRadius: BorderRadius.circular(12)),
+                                            child: Text(overlayGraphic!,
+                                              style: const TextStyle(fontSize: 38,
+                                                color: Colors.white))),
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (overlayText.isNotEmpty)
                             Positioned(
                               left: 16,
@@ -1015,7 +1048,8 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                             icon: Icon(current.value.isPlaying
                                 ? Icons.pause_rounded
                                 : Icons.play_arrow_rounded, size: 30)),
-                        ])
+                        ]);
+                        })
                       : Center(child: Column(
                           mainAxisSize: MainAxisSize.min, children: [
                             const Icon(Icons.video_library_outlined,
@@ -1177,6 +1211,8 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                   () => showMessage('Effects za zo a mataki na gaba.'), blueLight),
                 _bottomTool(Icons.layers_rounded, 'Overlay',
                   () => showOverlayMenu(), blueLight),
+                _bottomTool(Icons.open_with_rounded, 'Arrange',
+                  showOverlayControls, blueLight),
                 _bottomTool(Icons.closed_caption_rounded, 'Captions',
                   () => showMessage('Auto captions na kan ginawa.'), blueLight),
                 _bottomTool(Icons.tune_rounded, 'Filters',
@@ -1188,6 +1224,47 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
           ),
 
         ]),
+      ),
+    );
+  }
+
+  Future<void> showOverlayControls() async {
+    if (overlayImagePath == null && overlayGraphic == null) {
+      showMessage('Da farko ka saka hoto, sticker ko shape.');
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context, backgroundColor: const Color(0xFF111A2B),
+      builder: (sheet) => StatefulBuilder(builder: (context, setSheetState) =>
+        SafeArea(child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Overlay size', style: TextStyle(color: Colors.white,
+                fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              const Text('Ja abin da ke preview domin matsar da shi. Yi amfani da yatsu biyu domin girma ko ragewa.',
+                style: TextStyle(color: Color(0xFFB7C5DC), fontSize: 12)),
+              Slider(
+                value: overlayScale, min: 0.35, max: 3,
+                onChanged: (v) {
+                  setState(() => overlayScale = v);
+                  setSheetState(() {});
+                }),
+              Row(children: [
+                Text('Scale: ${overlayScale.toStringAsFixed(1)}x',
+                  style: const TextStyle(color: Colors.white)),
+                const Spacer(),
+                TextButton(onPressed: () {
+                  setState(() {
+                    overlayScale = 1;
+                    overlayPosition = const Offset(0.68, 0.12);
+                  });
+                  setSheetState(() {});
+                }, child: const Text('Reset position and size')),
+              ]),
+            ]),
+        )),
       ),
     );
   }
