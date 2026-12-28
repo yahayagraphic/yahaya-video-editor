@@ -64,7 +64,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -230,14 +229,7 @@ class MainActivity : FlutterActivity() {
                         else -> null
                     }
                     if (overlayBitmap != null) {
-                        val settings = StaticOverlaySettings.Builder()
-                            .setBackgroundFrameAnchor(
-                                (overlayX * 2f - 1f).coerceIn(-1f, 1f),
-                                (1f - overlayY * 2f).coerceIn(-1f, 1f))
-                            .setOverlayFrameAnchor(0f, 0f)
-                            .setScale(overlayScale, overlayScale)
-                            .build()
-                        val bitmapOverlay = BitmapOverlay.createStaticBitmapOverlay(overlayBitmap, settings)
+                        val bitmapOverlay = BitmapOverlay.createStaticBitmapOverlay(overlayBitmap)
                         videoEffects.add(OverlayEffect(listOf(bitmapOverlay)))
                     }
                     val finalItems = editedItems.map { item ->
