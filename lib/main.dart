@@ -353,6 +353,7 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
   String videoName = 'Babu bidiyon da aka zaɓa';
   bool loading = false;
   bool exporting = false;
+  String exportQuality = 'hd';
   Duration trimStart = Duration.zero;
   Duration? trimEnd;
   double playbackSpeed = 1;
@@ -690,6 +691,7 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
           'inputPath': path,
           'outputPath': output.path,
           'clips': exportClips,
+          'quality': exportQuality,
         },
       );
       if (!mounted) return;
@@ -783,30 +785,52 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
         backgroundColor: dark,
         foregroundColor: white,
         elevation: 0,
-        titleSpacing: 16,
-        title: Row(children: [
-          Container(width: 34, height: 34,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [blue, blueLight]),
-              borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.movie_creation_rounded,
-                color: Colors.white, size: 20)),
-          const SizedBox(width: 10),
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('YAHAYA VIDEO EDITOR', style: TextStyle(
-                color: white, fontSize: 13, fontWeight: FontWeight.w900,
-                letterSpacing: .5)),
-            Text('EDITING STUDIO', style: TextStyle(
-                color: blueLight, fontSize: 9, fontWeight: FontWeight.w700,
-                letterSpacing: 1.5)),
-          ]),
-        ]),
+        automaticallyImplyLeading: false,
+        titleSpacing: 4,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.close_rounded, color: white, size: 27)),
+        title: const Icon(Icons.search_rounded, color: white, size: 25),
         actions: [
-          IconButton(
-            onPressed: () => showAboutDialog(context: context,
-              applicationName: 'YAHAYA VIDEO EDITOR',
-              applicationVersion: '0.2.0'),
-            icon: const Icon(Icons.help_outline_rounded, color: white)),
+          PopupMenuButton<String>(
+            initialValue: exportQuality,
+            color: panel,
+            tooltip: 'Export resolution',
+            onSelected: (value) => setState(() => exportQuality = value),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'sd', child: Text('SD  •  480p')),
+              PopupMenuItem(value: 'hd', child: Text('HD  •  720p')),
+              PopupMenuItem(value: 'fhd', child: Text('Full HD  •  1080p')),
+              PopupMenuItem(value: 'high', child: Text('High Quality  •  Original')),
+            ],
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: panel2, borderRadius: BorderRadius.circular(9)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(exportQuality == 'sd' ? 'SD'
+                  : exportQuality == 'fhd' ? 'FHD'
+                  : exportQuality == 'high' ? 'HQ' : 'HD',
+                  style: const TextStyle(color: white, fontWeight: FontWeight.w800,
+                    fontSize: 12)),
+                const Icon(Icons.arrow_drop_down_rounded, color: white, size: 18),
+              ]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8, left: 3),
+            child: FilledButton(
+              onPressed: ready && !exporting ? exportVideo : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF08C7D8),
+                foregroundColor: const Color(0xFF06111F),
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              child: Text(exporting ? 'Exporting' : 'Export',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
         ],
       ),
       body: SafeArea(
@@ -1033,100 +1057,32 @@ class _EditorWorkspaceState extends State<EditorWorkspace> {
                         ]),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  Row(children: [
-                    const Expanded(child: Text('EDITING TOOLS',
-                      style: TextStyle(color: white, fontSize: 11,
-                          fontWeight: FontWeight.w900, letterSpacing: 1))),
-                    TextButton.icon(
-                      onPressed: loading ? null : importVideo,
-                      icon: const Icon(Icons.add, size: 17),
-                      label: const Text('Import'),
-                      style: TextButton.styleFrom(foregroundColor: blueLight)),
-                  ]),
-                  const SizedBox(height: 5),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: [
-                      action(Icons.content_cut_rounded, 'Trim',
-                          ready ? markStart : null),
-                      const SizedBox(width: 8),
-                      action(Icons.speed_rounded, 'Speed',
-                          ready ? showSpeedOptions : null),
-                      const SizedBox(width: 8),
-                      action(Icons.music_note_rounded, 'Audio', importAudio),
-                      const SizedBox(width: 8),
-                      action(Icons.text_fields_rounded, 'Text',
-                          editTextOverlay),
-                      const SizedBox(width: 8),
-                      action(Icons.format_size_rounded, 'Style',
-                          styleTextOverlay),
-                      const SizedBox(width: 8),
-                      action(Icons.auto_awesome_rounded, 'Effects',
-                          () => showMessage('Effects za su zo a mataki na gaba.')),
-                      const SizedBox(width: 8),
-                      action(Icons.layers_rounded, 'Layers',
-                          () => showMessage('Multi-layer editing yana kan ginawa.')),
-                    ]),
-                  ),
                 ]),
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
             decoration: const BoxDecoration(
               color: panel,
               border: Border(top: BorderSide(color: Color(0xFF263650)))),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  _bottomTool(Icons.content_cut_rounded, 'Edit', ready ? splitClip : null, blueLight),
-                  _bottomTool(Icons.music_note_rounded, 'Audio', importAudio, blueLight),
-                  _bottomTool(Icons.text_fields_rounded, 'Text', editTextOverlay, blueLight),
-                  _bottomTool(Icons.auto_awesome_rounded, 'Effects',
-                    () => showMessage('Effects za zo a mataki na gaba.'), blueLight),
-                  _bottomTool(Icons.layers_rounded, 'Overlay',
-                    () => showMessage('Overlay track na kan ginawa.'), blueLight),
-                  _bottomTool(Icons.closed_caption_rounded, 'Captions',
-                    () => showMessage('Auto captions na kan ginawa.'), blueLight),
-                  _bottomTool(Icons.tune_rounded, 'Filters',
-                    () => showMessage('Filters na kan ginawa.'), blueLight),
-                ]),
-              ),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: OutlinedButton.icon(
-                  onPressed: ready ? () async {
-                    setState(() {
-                      trimStart = Duration.zero;
-                      trimEnd = current.value.duration;
-                      clips..clear()..add(TimelineClip(Duration.zero, current.value.duration));
-                      selectedClip = 0;
-                      playbackSpeed = 1;
-                    });
-                    await current.seekTo(Duration.zero);
-                    await current.setPlaybackSpeed(1);
-                  } : importVideo,
-                  icon: Icon(ready ? Icons.refresh_rounded : Icons.video_library),
-                  label: Text(ready ? 'Reset' : 'New project'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: white,
-                    side: const BorderSide(color: Color(0xFF526784)),
-                    padding: const EdgeInsets.symmetric(vertical: 12)))),
-                const SizedBox(width: 9),
-                Expanded(child: FilledButton.icon(
-                  onPressed: ready && !exporting ? exportVideo : null,
-                  icon: exporting
-                    ? const SizedBox(width: 16, height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: white))
-                    : const Icon(Icons.file_upload_outlined),
-                  label: Text(exporting ? 'Exporting...' : 'Export'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: blue, foregroundColor: white,
-                    padding: const EdgeInsets.symmetric(vertical: 12)))),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                _bottomTool(Icons.content_cut_rounded, 'Edit', ready ? splitClip : null, blueLight),
+                _bottomTool(Icons.music_note_rounded, 'Audio', importAudio, blueLight),
+                _bottomTool(Icons.text_fields_rounded, 'Text', editTextOverlay, blueLight),
+                _bottomTool(Icons.auto_awesome_rounded, 'Effects',
+                  () => showMessage('Effects za zo a mataki na gaba.'), blueLight),
+                _bottomTool(Icons.layers_rounded, 'Overlay',
+                  () => showMessage('Overlay track na kan ginawa.'), blueLight),
+                _bottomTool(Icons.closed_caption_rounded, 'Captions',
+                  () => showMessage('Auto captions na kan ginawa.'), blueLight),
+                _bottomTool(Icons.tune_rounded, 'Filters',
+                  () => showMessage('Filters na kan ginawa.'), blueLight),
+                _bottomTool(Icons.speed_rounded, 'Speed',
+                  ready ? showSpeedOptions : null, blueLight),
               ]),
-            ]),
+            ),
           ),
 
         ]),
