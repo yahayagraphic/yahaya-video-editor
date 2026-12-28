@@ -26,7 +26,7 @@ Build an original video editor for Android first, with a path toward iOS and web
 ## Principles
 
 - Mobile-first and beginner-friendly
-- Navy blue, orange, and white are the proposed brand colors
+- Blue gradient and white are the official brand colors
 - No compulsory subscription or forced watermark as product goals
 - Keep basic editing on-device where possible
 - Be transparent about any future costs for hosting, storage, AI services, and app-store publishing
